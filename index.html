@@ -705,6 +705,19 @@ input:focus,select:focus,textarea:focus{
 .rpt th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:#64748B;background:rgba(241,245,249,.9);padding:8px 10px;position:sticky;top:-14px}
 .rpt td{padding:8px 10px;border-top:1px solid #EEF2F6;color:#1E293B;vertical-align:top}
 .rpe{display:inline-block;padding:2px 8px;border-radius:99px;background:#F1F5F9;font-size:11px;font-weight:700;color:#334155;white-space:nowrap}
+.alprin{white-space:normal !important;padding:6px 10px;border-radius:9px;background:#ECFDF5 !important;border:1px solid #A7F3D0 !important;color:#065F46 !important;align-items:center;gap:6px;flex-wrap:wrap}
+.alprin small{font-weight:500;color:#047857}
+.almots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0}
+.almot{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;border-radius:14px;border:1.5px solid rgba(255,255,255,.85);background:rgba(255,255,255,.62);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);cursor:pointer;font-family:inherit;transition:transform .15s}
+.almot:hover{transform:translateY(-2px)}
+.almot.on{border-color:#0A3D47;background:rgba(10,61,71,.08);box-shadow:0 6px 18px rgba(10,61,71,.12)}
+.almot i{font-style:normal;font-size:16px}.almot b{font-size:20px;color:#0A3D47;line-height:1.1}.almot small{font-size:11px;font-weight:700;color:#475569;line-height:1.25}
+.almot em{position:absolute;top:8px;right:8px;font-style:normal;font-size:10px;font-weight:800;color:#fff;background:#DC2626;border-radius:99px;padding:2px 7px}
+.alprios{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 10px}
+.alprioh{font-size:11px;color:#64748B;margin-left:6px}
+.pvchip.alfzA.on{background:#DC2626;border-color:#DC2626;color:#fff}.pvchip.alfzM.on{background:#D97706;border-color:#D97706;color:#fff}.pvchip.alfzB.on{background:#64748B;border-color:#64748B;color:#fff}
+.alpb{flex:0 0 auto;font-size:10.5px;font-weight:800;border-radius:99px;padding:3px 9px;margin-right:6px;text-transform:uppercase;letter-spacing:.3px}
+.alpbA{background:#FEE2E2;color:#B91C1C;border:1px solid #FCA5A5}.alpbM{background:#FEF3C7;color:#92400E;border:1px solid #FCD34D}.alpbB{background:#F1F5F9;color:#475569;border:1px solid #E2E8F0}
 
 
 #vehBody{display:flex;flex-direction:column;gap:14px}
@@ -1171,7 +1184,7 @@ function fetchConTiempo(url, ms){
 var BUILD_VERSION='2026.09.16';
 
 
-var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwRjoBCzwkm7vRDN4AZuFjapEbDHiUD1Yo3Y7wnuLEDyaaIh_nWoaUZ-niDrx5jCMqM/exec';
+var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxzk8XWlSemq_3C39xLa6-oN96shQY2EPSOd8Pi_MNavylqmqXg4qZv7AnWPLg7nWvo/exec';
 var currentUser=null,allPending=[],allHistory=[],charts={},calEvents=[];
 var calYear=new Date().getFullYear(),calMonth=new Date().getMonth();
 
@@ -7281,7 +7294,10 @@ document.addEventListener('click',function(ev){var w=document.getElementById('gs
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape'){var v=document.getElementById('personaView');if(v&&v.style.display==='block')cerrarPersona();}});
 
 // ── Alertas de marcaje: cruzado y de ubicacion (jefe directo, GH y supervisor) ──
-var _al={datos:null,filtro:'nuevas',cat:'',dias:'30',abiertas:{},sel:{}};
+var _al={datos:null,filtro:'nuevas',cat:'',mot:'',prio:'',orden:'prioridad',dias:'30',abiertas:{},sel:{}};
+var AL_MOTIVOS=[['otra_persona','Equipo de otra persona','&#128101;'],['celular_distinto','Celular distinto al suyo','&#128241;'],['pc_distinto','Computador distinto al suyo','&#128187;'],['casco_urbano','Marco en casco urbano','&#127968;'],['zona_vigilada','Zona vigilada','&#128065;'],['zona_nueva','Fuera de zona, lugar nuevo','&#128205;'],['zona_usada','Fuera de zona, lugar ya usado','&#128204;']];
+function alMotivo(a){if(a.motivo)return a.motivo;var t=a.tipoAlerta||'';if(/otra persona/i.test(t)||a.correoDueno)return 'otra_persona';if(/distinto/i.test(t))return /^computador/i.test(a.equipo||'')?'pc_distinto':'celular_distinto';if(/casco urbano/i.test(t))return 'casco_urbano';if(/vigilada/i.test(t))return 'zona_vigilada';if(/lugar nuevo/i.test(t))return 'zona_nueva';if(/ya usado/i.test(t))return 'zona_usada';return 'otra';}
+var AL_PRIO={Alta:3,Media:2,Baja:1};
 async function revisarAlertas(silencioso){
   if(!currentUser)return;
   try{
@@ -7322,12 +7338,27 @@ function renderAlertas(){
   var ls=(_al.datos.alertas||[]).filter(function(a){
     if(_al.filtro==='nuevas'&&a.estado!=='Nueva')return false;
     if(_al.filtro==='revisadas'&&a.estado==='Nueva')return false;
-    if(_al.cat&&a.categoria!==_al.cat)return false;return true;});
+    if(_al.cat&&a.categoria!==_al.cat)return false;
+    if(_al.mot&&alMotivo(a)!==_al.mot)return false;
+    if(_al.prio&&a.prioridad!==_al.prio)return false;return true;});
+  if(_al.orden==='prioridad')ls.sort(function(x,y){return ((AL_PRIO[y.prioridad]||0)-(AL_PRIO[x.prioridad]||0))||((y.ts||0)-(x.ts||0));});
   var cnt=function(f){return (_al.datos.alertas||[]).filter(f).length;};
+  // Base para contar por motivo y prioridad: respeta el filtro de estado (nuevas, revisadas, todas)
+  var baseEst=(_al.datos.alertas||[]).filter(function(a){return _al.filtro==='nuevas'?a.estado==='Nueva':(_al.filtro==='revisadas'?a.estado!=='Nueva':true);});
   var chip=function(k,v,t){return '<button class="pvchip'+(_al[k]===v?' on':'')+'" onclick="alFiltro(\''+k+'\',\''+v+'\')">'+t+'</button>';};
   var h='<div class="pvctl">'+chip('filtro','nuevas','Nuevas ('+cnt(function(a){return a.estado==='Nueva';})+')')+chip('filtro','revisadas','Revisadas')+chip('filtro','todas','Todas')+
-    '<span class="pvl" style="margin-left:10px">Tipo</span>'+chip('cat','','Todas')+chip('cat','Marcaje cruzado','Marcaje cruzado ('+cnt(function(a){return a.categoria!=='Ubicacion';})+')')+chip('cat','Ubicacion','Ubicacion ('+cnt(function(a){return a.categoria==='Ubicacion';})+')')+
+    '<span class="pvl" style="margin-left:10px">Ordenar</span>'+chip('orden','prioridad','Mas urgentes primero')+chip('orden','fecha','Mas recientes')+
     '<span class="pvl" style="margin-left:auto">Periodo</span><select onchange="alFiltro(\'dias\',this.value)" style="padding:6px 9px;border:1.5px solid #E2E8F0;border-radius:9px;font-family:inherit;font-size:12px">'+[['7','7 dias'],['30','30 dias'],['90','3 meses'],['365','12 meses']].map(function(o){return '<option value="'+o[0]+'"'+(_al.dias===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>';
+  // Tarjetas por motivo: un clic muestra solo ese motivo
+  var motCont={};baseEst.forEach(function(a){var m=alMotivo(a);motCont[m]=motCont[m]||{n:0,alta:0};motCont[m].n++;if(a.prioridad==='Alta')motCont[m].alta++;});
+  h+='<div class="almots"><button class="almot'+(_al.mot?'':' on')+'" onclick="alFiltro(\'mot\',\'\')"><i>&#128203;</i><b>'+baseEst.length+'</b><small>Todos los motivos</small></button>'+
+    AL_MOTIVOS.filter(function(m){return motCont[m[0]]||_al.mot===m[0];}).map(function(m){var c=motCont[m[0]]||{n:0,alta:0};return '<button class="almot'+(_al.mot===m[0]?' on':'')+'" onclick="alFiltro(\'mot\',\''+m[0]+'\')"><i>'+m[2]+'</i><b>'+c.n+'</b><small>'+m[1]+'</small>'+(c.alta?'<em>'+c.alta+' urgente'+(c.alta===1?'':'s')+'</em>':'')+'</button>';}).join('')+'</div>';
+  var pc=function(n){return baseEst.filter(function(a){return a.prioridad===n&&(!_al.mot||alMotivo(a)===_al.mot);}).length;};
+  if(baseEst.some(function(a){return a.prioridad;}))h+='<div class="alprios"><span class="pvl">Prioridad</span>'+chip('prio','','Todas')+
+    '<button class="pvchip alfzA'+(_al.prio==='Alta'?' on':'')+'" onclick="alFiltro(\'prio\',\'Alta\')">Alta ('+pc('Alta')+')</button>'+
+    '<button class="pvchip alfzM'+(_al.prio==='Media'?' on':'')+'" onclick="alFiltro(\'prio\',\'Media\')">Media ('+pc('Media')+')</button>'+
+    '<button class="pvchip alfzB'+(_al.prio==='Baja'?' on':'')+'" onclick="alFiltro(\'prio\',\'Baja\')">Baja ('+pc('Baja')+')</button>'+
+    '<span class="alprioh">La prioridad la calcula el sistema: tipo de alerta, si hubo foto, si el equipo es de otra persona y cuantas veces se repite.</span></div>';
   var nuevasVis=ls.filter(function(a){return a.estado==='Nueva';});
   Object.keys(_al.sel).forEach(function(k){if(!nuevasVis.some(function(a){return a.id===k;}))delete _al.sel[k];});
   var nSel=Object.keys(_al.sel).length;
@@ -7336,9 +7367,11 @@ function renderAlertas(){
   if(!ls.length){el.innerHTML=h+'<div class="pvc"><div class="pvempty" style="padding:18px;text-align:center">'+(_al.filtro==='nuevas'?'No hay alertas nuevas. Todo al dia.':'No hay alertas con estos filtros.')+'</div></div>';return;}
   h+=ls.map(function(a){
     var ab=!!_al.abiertas[a.id],ub=a.categoria==='Ubicacion';
-    var cab='<div class="alc'+(a.estado==='Nueva'?' nueva':'')+'" onclick="alToggle(\''+a.id+'\')">'+(a.estado==='Nueva'?'<input type="checkbox" class="alchk" '+(_al.sel[a.id]?'checked':'')+' onclick="event.stopPropagation()" onchange="alSel(\''+a.id+'\',this.checked)">':'<span style="width:18px"></span>')+'<span class="ali">'+(ub?'&#128205;':'&#128241;')+'</span><div style="flex:1;min-width:0"><b>'+xEsc(tituloAlerta(a))+'</b><small>'+xEsc(a.tipo)+' · '+xEsc(a.fecha)+(a.detalleUbicacion?' · '+xEsc(a.detalleUbicacion):'')+(a.previas?' · <b style="color:#991B1B">'+a.previas+(a.previas===1?' vez':' veces')+' antes</b>':'')+'</small></div><span class="alst '+(a.estado==='Nueva'?'n':'r')+'">'+(a.estado==='Nueva'?'Nueva':'Revisada')+'</span><span class="alch">'+(ab?'&#9650;':'&#9660;')+'</span></div>';
+    var cab='<div class="alc'+(a.estado==='Nueva'?' nueva':'')+'" onclick="alToggle(\''+a.id+'\')">'+(a.estado==='Nueva'?'<input type="checkbox" class="alchk" '+(_al.sel[a.id]?'checked':'')+' onclick="event.stopPropagation()" onchange="alSel(\''+a.id+'\',this.checked)">':'<span style="width:18px"></span>')+'<span class="ali">'+(ub?'&#128205;':'&#128241;')+'</span><div style="flex:1;min-width:0"><b>'+xEsc(tituloAlerta(a))+'</b><small>'+xEsc(a.tipo)+' · '+xEsc(a.fecha)+(a.detalleUbicacion?' · '+xEsc(a.detalleUbicacion):'')+(a.previas?' · <b style="color:#991B1B">'+a.previas+(a.previas===1?' vez':' veces')+' antes</b>':'')+'</small></div>'+(a.prioridad?'<span class="alpb alpb'+a.prioridad.charAt(0)+'" title="'+xEsc((a.razones||[]).join(' · '))+'">'+a.prioridad+'</span>':'')+'<span class="alst '+(a.estado==='Nueva'?'n':'r')+'">'+(a.estado==='Nueva'?'Nueva':'Revisada')+'</span><span class="alch">'+(ab?'&#9650;':'&#9660;')+'</span></div>';
     if(!ab)return '<div class="alw">'+cab+'</div>';
-    var filas=[['Tipo de alerta',a.tipoAlerta],['Persona marcada',a.nombreMarcado+' ('+a.correoMarcado+')']];
+    var filas=[['Tipo de alerta',a.tipoAlerta]];
+    if(a.prioridad)filas.push(['Prioridad',a.prioridad+(a.razones&&a.razones.length?': '+a.razones.join(', '):'')]);
+    filas.push(['Persona marcada',a.nombreMarcado+' ('+a.correoMarcado+')']);
     if(!ub)filas.push(['Celular usado',a.nombreDueno?('Celular habitual de '+a.nombreDueno+' ('+a.correoDueno+')'+(a.confirmado?'':'. Puede ser un celular del mismo modelo; la foto lo confirma.')):'Un celular distinto al que tiene registrado']);
     filas.push(['Marcaje',a.tipo+' · '+a.fecha+(a.offline?' · hecho sin conexion':'')]);
     if(a.detalleUbicacion)filas.push(['Donde',a.detalleUbicacion]);
@@ -7353,14 +7386,15 @@ function renderAlertas(){
       (a.correoDueno?'<button class="pvchip" onclick="event.stopPropagation();abrirPersona(\''+xEsc(a.correoDueno)+'\')">Ficha de '+xEsc((a.nombreDueno||'').split(' ')[0])+'</button>':'')+'</div></div>'+
       '<div>'+(a.tieneFoto?'<div id="alFoto_'+a.id+'" class="alfoto"><button class="pvchip on" onclick="event.stopPropagation();verFotoAlerta(\''+a.id+'\')">Ver foto de verificacion</button></div>':'')+
       '<div class="pvct" style="margin-top:4px">Marcajes de ese dia</div>'+(a.contexto&&a.contexto.length?'<table class="pvt"><thead><tr><th>Hora</th><th>Persona</th><th>Marcaje</th><th>Lugar</th></tr></thead><tbody>'+a.contexto.map(function(c){return '<tr'+(Math.abs(c.ts-a.ts)<90000&&c.correo===a.correoMarcado?' style="background:#FEF2F2"':'')+'><td>'+c.hora+'</td><td><b>'+xEsc(c.persona)+'</b></td><td>'+xEsc(c.tipo.split(' ')[0])+'</td><td>'+(c.clase==='en_zona'?xEsc(c.lugar):'<b style="color:#991B1B">'+xEsc(c.lugar)+'</b>')+(c.mapa?' <a href="'+xEsc(c.mapa)+'" target="_blank">Mapa</a>':'')+'</td></tr>';}).join('')+'</tbody></table>':'<div class="pvempty">Sin otros marcajes ese dia.</div>')+'</div></div>'+
-      (a.estado==='Nueva'?'<div class="alrev"><textarea id="alNota_'+a.id+'" placeholder="Que se hizo con este caso (opcional)" onclick="event.stopPropagation()"></textarea>'+(puedeFalsa()?'<label class="alfal" onclick="event.stopPropagation()" title="El marcaje deja de contar como alerta en los reportes"><input type="checkbox" id="alFalsa_'+a.id+'"> Falsa alarma</label>':'')+'<button onclick="event.stopPropagation();revisarAlerta(\''+a.id+'\')">Marcar como revisada</button></div>':
+      (a.estado==='Nueva'?'<div class="alrev"><textarea id="alNota_'+a.id+'" placeholder="Que se hizo con este caso (opcional)" onclick="event.stopPropagation()"></textarea>'+(puedeFalsa()?'<label class="alfal" onclick="event.stopPropagation()" title="El marcaje deja de contar como alerta en los reportes"><input type="checkbox" id="alFalsa_'+a.id+'"'+(/distinto al suyo/i.test(a.tipoAlerta||'')&&!a.correoDueno?' onchange="var p=document.getElementById(\'alPrinW_'+a.id+'\');if(p){p.style.display=this.checked?\'flex\':\'none\';if(!this.checked)document.getElementById(\'alPrin_'+a.id+'\').checked=false;}"':'')+'> Falsa alarma</label>'+
+  (/distinto al suyo/i.test(a.tipoAlerta||'')&&!a.correoDueno?'<label class="alfal alprin" id="alPrinW_'+a.id+'" style="display:none" onclick="event.stopPropagation()" title="Solo si confirmaste que es su celular nuevo o de uso diario"><input type="checkbox" id="alPrin_'+a.id+'"> Dejar este celular como su celular principal <small>(no le volvera a pedir foto en el)</small></label>':''):'')+'<button onclick="event.stopPropagation();revisarAlerta(\''+a.id+'\')">Marcar como revisada</button></div>':
        '<div class="pvempty" style="margin-top:8px">Revisada por <b>'+xEsc(a.revisadoNombre)+'</b> el '+xEsc(a.fechaRevision)+(a.nota?' · '+xEsc(a.nota):'')+'</div>')+'</div>';
     return '<div class="alw abierta">'+cab+det+'</div>';
   }).join('');
   el.innerHTML=h;
 }
 function alSel(id,v){if(v)_al.sel[id]=1;else delete _al.sel[id];var nota=(document.getElementById('alNotaLote')||{}).value||'';renderAlertas();var n=document.getElementById('alNotaLote');if(n)n.value=nota;}
-function alSelTodas(v){_al.sel={};if(v)(_al.datos.alertas||[]).forEach(function(a){if(a.estado==='Nueva'&&(!_al.cat||a.categoria===_al.cat)&&_al.filtro!=='revisadas')_al.sel[a.id]=1;});var nota=(document.getElementById('alNotaLote')||{}).value||'';renderAlertas();var n=document.getElementById('alNotaLote');if(n)n.value=nota;}
+function alSelTodas(v){_al.sel={};if(v)(_al.datos.alertas||[]).forEach(function(a){if(a.estado==='Nueva'&&(!_al.cat||a.categoria===_al.cat)&&(!_al.mot||alMotivo(a)===_al.mot)&&(!_al.prio||a.prioridad===_al.prio)&&_al.filtro!=='revisadas')_al.sel[a.id]=1;});var nota=(document.getElementById('alNotaLote')||{}).value||'';renderAlertas();var n=document.getElementById('alNotaLote');if(n)n.value=nota;}
 async function revisarSeleccion(){
   var ids=Object.keys(_al.sel);if(!ids.length)return;
   if(!confirm('Marcar '+ids.length+' alerta'+(ids.length===1?'':'s')+' como revisada'+(ids.length===1?'':'s')+'?'))return;
@@ -7377,9 +7411,9 @@ async function verFotoAlerta(id){
   }catch(e){if(c)c.innerHTML='<div class="pvempty" style="color:#991B1B">No se pudo abrir la foto.</div>';}
 }
 async function revisarAlerta(id){
-  var n=(document.getElementById('alNota_'+id)||{}).value||'',fa=(document.getElementById('alFalsa_'+id)||{}).checked?'1':'';
-  try{var d=await pedirDatos(SCRIPT_URL+'?action=revisarAlertaMarcaje&email='+encodeURIComponent(currentUser.email)+'&id='+encodeURIComponent(id)+'&nota='+encodeURIComponent(n)+'&falsa='+fa+'&t='+Date.now());
-    if(d.status==='ok'){showToast('Alerta marcada como revisada.');revisarAlertas(true);}else alert(d.msg||'No se pudo guardar.');
+  var n=(document.getElementById('alNota_'+id)||{}).value||'',fa=(document.getElementById('alFalsa_'+id)||{}).checked?'1':'';var pr=(fa&&(document.getElementById('alPrin_'+id)||{}).checked)?'1':'';
+  try{var d=await pedirDatos(SCRIPT_URL+'?action=revisarAlertaMarcaje&email='+encodeURIComponent(currentUser.email)+'&id='+encodeURIComponent(id)+'&nota='+encodeURIComponent(n)+'&falsa='+fa+'&principal='+pr+'&t='+Date.now());
+    if(d.status==='ok'){showToast(pr?'Alerta revisada. El celular quedo registrado como principal.':'Alerta marcada como revisada.');revisarAlertas(true);}else alert(d.msg||'No se pudo guardar.');
   }catch(e){alert('Ocurrio un inconveniente. Intenta de nuevo.');}
 }
 
