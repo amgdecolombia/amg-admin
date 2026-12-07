@@ -769,6 +769,37 @@ input:focus,select:focus,textarea:focus{
 .zlinkf button:disabled{opacity:.6;cursor:wait}
 .zlinkm{font-size:12px;margin-top:8px;color:#0C4A6E}.zlinkm.bien{color:#065F46}.zlinkm.mal{color:#B91C1C}
 
+#eqBody{display:flex;flex-direction:column;gap:12px}
+.eqhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.62);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.85)}
+.eqhead b{display:block;font-size:17px;color:#0A3D47}.eqhead small{display:block;font-size:12px;color:#64748B;max-width:640px;line-height:1.45;margin-top:2px}
+.eqctl{display:flex;gap:8px;flex-wrap:wrap}.eqctl input,.eqctl select{border:1px solid #DCE3EA;border-radius:10px;padding:8px 11px;font-family:inherit;font-size:12.5px;background:#fff}.eqctl input{width:220px}
+.eqchips{display:flex;gap:8px;flex-wrap:wrap}
+.eqchip{border:1px solid #DCE3EA;background:rgba(255,255,255,.75);border-radius:99px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:700;color:#334155;cursor:pointer}
+.eqchip b{margin-left:4px;color:#0A3D47}.eqchip.on{background:#0A3D47;border-color:#0A3D47;color:#fff}.eqchip.on b{color:#A7F3D0}
+.eqcard{background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.9);border-radius:16px;box-shadow:0 4px 14px rgba(15,23,42,.05);margin-bottom:10px;overflow:hidden}
+.eqcard.abierta{border-color:#BAE6FD}
+.eqcab{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 16px;cursor:pointer;flex-wrap:wrap}
+.eqcab b{display:block;font-size:14px;color:#0F172A}.eqcab small{display:block;font-size:11.5px;color:#64748B;margin-top:2px}
+.eqtags{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.eqtag{display:inline-block;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:800;background:#F1F5F9;color:#334155;white-space:nowrap}
+.eqtag.mal{background:#FEE2E2;color:#991B1B}.eqtag.bien{background:#D1FAE5;color:#065F46}.eqtag.reg{background:#FEF3C7;color:#92400E}.eqtag.info{background:#E0F2FE;color:#075985}
+.eqflecha{font-size:11px;color:#64748B;margin-left:4px}
+.eqdet{padding:4px 16px 16px;border-top:1px solid #EEF2F6}
+.eqreg{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;padding:12px 14px;margin-top:10px;border-radius:12px;background:#F8FAFC}
+.eqreg>div{display:flex;flex-direction:column;gap:2px;min-width:200px}.eqreg small{font-size:11px;color:#64748B}.eqreg b{font-size:13px;color:#0A3D47}
+.eqacc{margin-left:auto;flex-direction:row !important;min-width:0 !important}
+.eqsec{margin:14px 0 6px;font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#0A3D47}
+.eqtw{overflow-x:auto;border-radius:12px;border:1px solid #EEF2F6;background:#fff}
+.eqt{width:100%;border-collapse:collapse;font-size:12.5px}
+.eqt th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:#64748B;padding:8px 10px;background:#F8FAFC;border-bottom:1px solid #EEF2F6}
+.eqt td{padding:9px 10px;border-bottom:1px solid #F1F5F9;vertical-align:middle}
+.eqt td small{display:block;font-size:11px;color:#64748B;margin-top:2px}.eqt td small a{color:#1E40AF;font-weight:700}
+.eqt .c{text-align:center}
+.eqbtn{border:0;border-radius:9px;padding:7px 11px;font-family:inherit;font-size:11.5px;font-weight:700;background:#065F46;color:#fff;cursor:pointer;white-space:nowrap}
+.eqbtn:hover{background:#047857}
+.eqnota{margin-top:10px;font-size:11.5px;color:#64748B;line-height:1.5}
+@media(max-width:700px){.eqctl input{width:100%}.eqacc{margin-left:0}}
+
 </style>
 <style id="estiloVidrio">
 /* Estilo vidrio: capa visual opcional. Para quitarlo basta con borrar este bloque. */
@@ -1184,7 +1215,7 @@ function fetchConTiempo(url, ms){
 var BUILD_VERSION='2026.09.16';
 
 
-var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxzk8XWlSemq_3C39xLa6-oN96shQY2EPSOd8Pi_MNavylqmqXg4qZv7AnWPLg7nWvo/exec';
+var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw-lIlqgWpYQzhWFAykUtmL8dAhvuupifYt8FamkETM9P19WzyA__wJRIxCPWGiaQVF/exec';
 var currentUser=null,allPending=[],allHistory=[],charts={},calEvents=[];
 var calYear=new Date().getFullYear(),calMonth=new Date().getMonth();
 
@@ -4894,7 +4925,7 @@ function geoHtmlZonas(){
   });
   var opcA={'Todos':1};z.forEach(function(x){if(x.aplica)opcA[x.aplica]=1;});['jsbejarano@amgdecolombia.com'].forEach(function(l){opcA['Equipo de '+l]=1;opcA['Excepto equipo de '+l]=1;});
   h+='</tbody></table></div><datalist id="zonaAplicaOpc">'+Object.keys(opcA).map(function(o){return '<option value="'+xEsc(o)+'">';}).join('')+'</datalist>'+
-    '<div style="font-size:11px;color:#6B7280;margin-top:6px;line-height:1.5"><b>Aplica a</b>: "Todos"; "Equipo de correo del lider" (solo su equipo, incluidos los apoyos temporales vigentes); o "Excepto equipo de correo del lider" (todos los demas).</div>'+
+    '<div style="font-size:11px;color:#6B7280;margin-top:6px;line-height:1.5"><b>Aplica a</b>: "Todos"; "Equipo de correo del lider" (solo su equipo, incluidos los apoyos temporales vigentes); "Excepto equipo de correo del lider" (todos los demas); o "Solo correo de la persona" (un lugar autorizado solo para ella).</div>'+
     '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+
     '<button onclick="geoZonaAgregar()" style="padding:8px 14px;border-radius:9px;border:1.5px solid #E5E7EB;background:white;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer">Agregar zona</button>'+
     '<button onclick="geoGuardarZonas()" style="padding:8px 14px;border-radius:9px;border:none;background:#065F46;color:white;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer">Guardar zonas y recalcular</button></div></div>';
@@ -7383,10 +7414,12 @@ function renderAlertas(){
     var det='<div class="ald"><div class="pvg2" style="gap:14px"><div><table class="pvt">'+filas.map(function(f){return '<tr><td style="color:#64748B;width:150px">'+xEsc(f[0])+'</td><td><b>'+xEsc(f[1])+'</b></td></tr>';}).join('')+'</table>'+
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">'+(a.mapa?'<a class="pvchip" style="text-decoration:none" href="'+xEsc(a.mapa)+'" target="_blank">Abrir ubicacion en Google Maps</a>':'')+
       '<button class="pvchip" onclick="event.stopPropagation();abrirPersona(\''+xEsc(a.correoMarcado)+'\')">Ficha de '+xEsc((a.nombreMarcado||'').split(' ')[0])+'</button>'+
+      (typeof eqAbrirPersona==='function'&&tienePerm('seguridad')?'<button class="pvchip" onclick="event.stopPropagation();eqAbrirPersona(\''+xEsc(a.correoMarcado)+'\')">Equipos y lugares de '+xEsc((a.nombreMarcado||'').split(' ')[0])+'</button>':'')+
       (a.correoDueno?'<button class="pvchip" onclick="event.stopPropagation();abrirPersona(\''+xEsc(a.correoDueno)+'\')">Ficha de '+xEsc((a.nombreDueno||'').split(' ')[0])+'</button>':'')+'</div></div>'+
       '<div>'+(a.tieneFoto?'<div id="alFoto_'+a.id+'" class="alfoto"><button class="pvchip on" onclick="event.stopPropagation();verFotoAlerta(\''+a.id+'\')">Ver foto de verificacion</button></div>':'')+
       '<div class="pvct" style="margin-top:4px">Marcajes de ese dia</div>'+(a.contexto&&a.contexto.length?'<table class="pvt"><thead><tr><th>Hora</th><th>Persona</th><th>Marcaje</th><th>Lugar</th></tr></thead><tbody>'+a.contexto.map(function(c){return '<tr'+(Math.abs(c.ts-a.ts)<90000&&c.correo===a.correoMarcado?' style="background:#FEF2F2"':'')+'><td>'+c.hora+'</td><td><b>'+xEsc(c.persona)+'</b></td><td>'+xEsc(c.tipo.split(' ')[0])+'</td><td>'+(c.clase==='en_zona'?xEsc(c.lugar):'<b style="color:#991B1B">'+xEsc(c.lugar)+'</b>')+(c.mapa?' <a href="'+xEsc(c.mapa)+'" target="_blank">Mapa</a>':'')+'</td></tr>';}).join('')+'</tbody></table>':'<div class="pvempty">Sin otros marcajes ese dia.</div>')+'</div></div>'+
-      (a.estado==='Nueva'?'<div class="alrev"><textarea id="alNota_'+a.id+'" placeholder="Que se hizo con este caso (opcional)" onclick="event.stopPropagation()"></textarea>'+(puedeFalsa()?'<label class="alfal" onclick="event.stopPropagation()" title="El marcaje deja de contar como alerta en los reportes"><input type="checkbox" id="alFalsa_'+a.id+'"'+(/distinto al suyo/i.test(a.tipoAlerta||'')&&!a.correoDueno?' onchange="var p=document.getElementById(\'alPrinW_'+a.id+'\');if(p){p.style.display=this.checked?\'flex\':\'none\';if(!this.checked)document.getElementById(\'alPrin_'+a.id+'\').checked=false;}"':'')+'> Falsa alarma</label>'+
+      (a.estado==='Nueva'?'<div class="alrev"><textarea id="alNota_'+a.id+'" placeholder="Que se hizo con este caso (opcional)" onclick="event.stopPropagation()"></textarea>'+(puedeFalsa()?'<label class="alfal" onclick="event.stopPropagation()" title="El marcaje deja de contar como alerta en los reportes"><input type="checkbox" id="alFalsa_'+a.id+'"'+((/distinto al suyo/i.test(a.tipoAlerta||'')&&!a.correoDueno)||(a.categoria==='Ubicacion'&&a.lat&&!/vigilada/i.test(a.tipoAlerta||''))?' onchange="var p=document.getElementById(\'alPrinW_'+a.id+'\');if(p){p.style.display=this.checked?\'flex\':\'none\';if(!this.checked)p.querySelector(\'input\').checked=false;}"':'')+'> Falsa alarma</label>'+
+  (a.categoria==='Ubicacion'&&a.lat&&!/vigilada/i.test(a.tipoAlerta||'')?'<label class="alfal alprin" id="alPrinW_'+a.id+'" style="display:none" onclick="event.stopPropagation()" title="Crea una zona de 250 m solo para esta persona"><input type="checkbox" id="alLugar_'+a.id+'"> Autorizar este lugar solo para '+xEsc((a.nombreMarcado||'').split(' ')[0])+' <small>(sus marcas aqui ya no generan alerta)</small></label>':'')+
   (/distinto al suyo/i.test(a.tipoAlerta||'')&&!a.correoDueno?'<label class="alfal alprin" id="alPrinW_'+a.id+'" style="display:none" onclick="event.stopPropagation()" title="Solo si confirmaste que es su celular nuevo o de uso diario"><input type="checkbox" id="alPrin_'+a.id+'"> Dejar este celular como su celular principal <small>(no le volvera a pedir foto en el)</small></label>':''):'')+'<button onclick="event.stopPropagation();revisarAlerta(\''+a.id+'\')">Marcar como revisada</button></div>':
        '<div class="pvempty" style="margin-top:8px">Revisada por <b>'+xEsc(a.revisadoNombre)+'</b> el '+xEsc(a.fechaRevision)+(a.nota?' · '+xEsc(a.nota):'')+'</div>')+'</div>';
     return '<div class="alw abierta">'+cab+det+'</div>';
@@ -7411,9 +7444,9 @@ async function verFotoAlerta(id){
   }catch(e){if(c)c.innerHTML='<div class="pvempty" style="color:#991B1B">No se pudo abrir la foto.</div>';}
 }
 async function revisarAlerta(id){
-  var n=(document.getElementById('alNota_'+id)||{}).value||'',fa=(document.getElementById('alFalsa_'+id)||{}).checked?'1':'';var pr=(fa&&(document.getElementById('alPrin_'+id)||{}).checked)?'1':'';
-  try{var d=await pedirDatos(SCRIPT_URL+'?action=revisarAlertaMarcaje&email='+encodeURIComponent(currentUser.email)+'&id='+encodeURIComponent(id)+'&nota='+encodeURIComponent(n)+'&falsa='+fa+'&principal='+pr+'&t='+Date.now());
-    if(d.status==='ok'){showToast(pr?'Alerta revisada. El celular quedo registrado como principal.':'Alerta marcada como revisada.');revisarAlertas(true);}else alert(d.msg||'No se pudo guardar.');
+  var n=(document.getElementById('alNota_'+id)||{}).value||'',fa=(document.getElementById('alFalsa_'+id)||{}).checked?'1':'';var pr=(fa&&(document.getElementById('alPrin_'+id)||{}).checked)?'1':'';var lu=(fa&&(document.getElementById('alLugar_'+id)||{}).checked)?'1':'';
+  try{var d=await pedirDatos(SCRIPT_URL+'?action=revisarAlertaMarcaje&email='+encodeURIComponent(currentUser.email)+'&id='+encodeURIComponent(id)+'&nota='+encodeURIComponent(n)+'&falsa='+fa+'&principal='+pr+'&lugar='+lu+'&t='+Date.now());
+    if(d.status==='ok'){showToast(pr?'Alerta revisada. El celular quedo registrado como principal.':(lu?(d.msg||'Alerta revisada. El lugar quedo autorizado.'):'Alerta marcada como revisada.'));if(lu&&typeof _eq!=='undefined')_eq.datos=null;revisarAlertas(true);}else alert(d.msg||'No se pudo guardar.');
   }catch(e){alert('Ocurrio un inconveniente. Intenta de nuevo.');}
 }
 
@@ -9008,6 +9041,136 @@ async function zonasAgregarLink(){
   if(btn)btn.disabled=false;
 }
 function distKm(a,b,c,e){var R=6371,r=Math.PI/180,x=Math.sin((c-a)*r/2)*Math.sin((c-a)*r/2)+Math.cos(a*r)*Math.cos(c*r)*Math.sin((e-b)*r/2)*Math.sin((e-b)*r/2);return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));}
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  EQUIPOS Y LUGARES POR COLABORADOR
+//  Con que celulares y desde donde marca cada persona. Gestion Humana puede
+//  permitir un celular como principal o autorizar un lugar solo para esa persona.
+// ═══════════════════════════════════════════════════════════════════════════
+var _eq={datos:null,dias:30,filtro:'atencion',q:'',abiertas:{},cargando:false};
+(function(){
+  try{
+    NAV_GRUPOS.forEach(function(g){if(g.id==='analisis')g.items.push({src:'#tabEquiposPers',t:'Equipos y lugares por colaborador',d:'Celulares y sitios de marcaje de cada persona',ico:'persona'});});
+    var tabs=document.querySelector('.tabs');
+    if(tabs&&!document.getElementById('tabEquiposPers')){
+      var b=document.createElement('button');b.className='tab';b.id='tabEquiposPers';b.setAttribute('data-tab','equipos');b.style.display='none';b.textContent='Equipos y lugares';
+      b.onclick=function(){switchTab('equipos');};tabs.appendChild(b);
+    }
+    var ps=document.getElementById('panel-seguridad');
+    if(ps&&!document.getElementById('panel-equipos')){var p=document.createElement('div');p.className='panel';p.id='panel-equipos';p.innerHTML='<div id="eqBody"></div>';ps.parentNode.insertBefore(p,ps.nextSibling);}
+  }catch(e){}
+  var ap=window.aplicarPermisos;
+  window.aplicarPermisos=function(){
+    var r=ap?ap.apply(this,arguments):null;
+    try{var s=document.getElementById('tabSeguridad'),a=document.getElementById('tabEquiposPers');if(s&&a)a.style.display=s.style.display==='none'?'none':'inline-block';construirNav();}catch(e){}
+    return r;
+  };
+  var st=window.switchTab;
+  window.switchTab=function(t){
+    var r=st.apply(this,arguments);
+    if(t==='equipos'){try{_navActivo={grupo:'analisis',item:'#tabEquiposPers'};construirNav();}catch(e){}if(!_eq.datos&&!_eq.cargando)eqCargar();else eqPintar();}
+    return r;
+  };
+})();
+function eqAbrirPersona(correo){_eq.q=correo||'';_eq.filtro='todos';if(correo)_eq.abiertas[correo]=true;switchTab('equipos');eqPintar();}
+async function eqCargar(){
+  var el=document.getElementById('eqBody');if(!el)return;
+  _eq.cargando=true;if(!_eq.datos)el.innerHTML='<div class="pvempty">Cargando equipos y lugares de cada colaborador...</div>';
+  try{
+    var d=await pedirDatos(SCRIPT_URL+'?action=getEquiposLugares&email='+encodeURIComponent(currentUser.email)+'&dias='+_eq.dias+'&t='+Date.now());
+    if(d.status!=='ok'){el.innerHTML='<div class="pvempty" style="color:#991B1B">'+xEsc(d.msg||'No se pudo cargar.')+'</div>';_eq.cargando=false;return;}
+    _eq.datos=d;
+  }catch(e){el.innerHTML='<div class="pvempty" style="color:#991B1B">No se pudo cargar. Intenta de nuevo.</div>';_eq.cargando=false;return;}
+  _eq.cargando=false;eqPintar();
+}
+function eqCorto(n){var p=String(n||'').split(' ').filter(String);return p.length>2?p[0]+' '+p[2]:p.join(' ');}
+function eqTitulo(t){return String(t||'').toLowerCase().replace(/\b\w/g,function(c){return c.toUpperCase();});}
+function eqModelo(det){var p=String(det||'').split(' · ');return p.length>2?p[1]+' · '+p[0]+' · '+p[2]:(det||'Sin detalle');}
+function eqAtencion(p){return p.alertasEquipo>0||p.fueraZona>0||!!p.sugerencia;}
+function eqPintar(){
+  var el=document.getElementById('eqBody'),d=_eq.datos;if(!el||!d)return;
+  var pers=d.personas||[],q=(_eq.q||'').toLowerCase().trim();
+  var cuenta={todos:pers.length,atencion:0,equipo:0,lugar:0};
+  pers.forEach(function(p){if(eqAtencion(p))cuenta.atencion++;if(p.equipos.some(function(e){return e.puedePermitir;}))cuenta.equipo++;if(p.fueraZona>0)cuenta.lugar++;});
+  var lista=pers.filter(function(p){
+    if(q&&(p.nombre+' '+p.correo).toLowerCase().indexOf(q)<0)return false;
+    if(q)return true;
+    if(_eq.filtro==='atencion')return eqAtencion(p);
+    if(_eq.filtro==='equipo')return p.equipos.some(function(e){return e.puedePermitir;});
+    if(_eq.filtro==='lugar')return p.fueraZona>0;
+    return true;
+  });
+  var chip=function(k,t){return '<button class="eqchip'+(_eq.filtro===k&&!q?' on':'')+'" onclick="_eq.filtro=\''+k+'\';_eq.q=\'\';eqPintar()">'+t+' <b>'+cuenta[k]+'</b></button>';};
+  var h='<div class="eqhead"><div><b>Equipos y lugares por colaborador</b><small>Con que celulares y desde donde marca cada persona en los ultimos '+d.dias+' dias.'+(puedeFalsa()?' Desde aqui puedes permitir un celular o autorizar un lugar para una persona.':'')+'</small></div>'+
+    '<div class="eqctl"><input type="search" placeholder="Buscar colaborador" value="'+xEsc(_eq.q)+'" oninput="_eq.q=this.value;eqPintarLista()" id="eqBuscar">'+
+    '<select onchange="_eq.dias=this.value;_eq.datos=null;eqCargar()">'+[30,60,90].map(function(x){return '<option value="'+x+'"'+(+_eq.dias===x?' selected':'')+'>Ultimos '+x+' dias</option>';}).join('')+'</select></div></div>'+
+    '<div class="eqchips">'+chip('atencion','Requieren atencion')+chip('equipo','Celular sin permitir')+chip('lugar','Marcan fuera de zona')+chip('todos','Todos')+'</div>'+
+    '<div id="eqLista"></div>';
+  el.innerHTML=h;eqPintarLista(lista);
+}
+function eqPintarLista(lista){
+  var d=_eq.datos;if(!d)return;
+  if(!lista){var q=(_eq.q||'').toLowerCase().trim();lista=(d.personas||[]).filter(function(p){return !q||(p.nombre+' '+p.correo).toLowerCase().indexOf(q)>=0;});if(!q){eqPintar();return;}}
+  var el=document.getElementById('eqLista');if(!el)return;
+  if(!lista.length){el.innerHTML='<div class="pvempty">'+(_eq.filtro==='atencion'?'Nadie requiere atencion en este periodo.':'No hay colaboradores con ese filtro.')+'</div>';return;}
+  el.innerHTML=lista.map(eqTarjeta).join('');
+}
+function eqTarjeta(p){
+  var ab=!!_eq.abiertas[p.correo]||lista1();
+  function lista1(){return (_eq.q||'').indexOf('@')>0;}
+  var marcasAl=[];
+  if(p.alertasEquipo)marcasAl.push('<span class="eqtag mal">'+p.alertasEquipo+' alerta'+(p.alertasEquipo===1?'':'s')+' de celular</span>');
+  if(p.fueraZona)marcasAl.push('<span class="eqtag reg">'+p.fueraZona+' marca'+(p.fueraZona===1?'':'s')+' fuera de zona</span>');
+  if(!marcasAl.length)marcasAl.push('<span class="eqtag bien">Sin novedad</span>');
+  var prin=p.equipos.filter(function(e){return e.principal&&e.tipo==='Celular';})[0];
+  var cab='<div class="eqcab" onclick="_eq.abiertas[\''+xEsc(p.correo)+'\']=!_eq.abiertas[\''+xEsc(p.correo)+'\'];eqPintarLista(eqListaActual())">'+
+    '<div><b>'+xEsc(eqTitulo(p.nombre))+'</b><small>'+xEsc(p.area||'')+(p.director?' · '+xEsc(p.director.split('@')[0]):' · sin director asignado')+' · '+p.marcas+' marcas</small></div>'+
+    '<div class="eqtags">'+marcasAl.join('')+(p.sugerencia?'<span class="eqtag info">'+xEsc(p.sugerencia)+'</span>':'')+'<span class="eqflecha">'+(ab?'▲':'▼')+'</span></div></div>';
+  if(!ab)return '<div class="eqcard">'+cab+'</div>';
+  var puede=puedeFalsa();
+  var eqH=p.equipos.length?p.equipos.map(function(e){
+    var est=e.principal?'<span class="eqtag bien">Principal</span>':(e.deOtro?'<span class="eqtag mal">Principal de '+xEsc(eqCorto(eqTitulo(e.deOtro)))+'</span>':'<span class="eqtag reg">No permitido</span>');
+    var btn=e.puedePermitir&&puede?'<button class="eqbtn" onclick="eqPermitir(\''+xEsc(p.correo)+'\',\''+xEsc(e.tipo)+'\',\''+xEsc(e.id||'')+'\',\''+xEsc(e.hashes[0]||'')+'\',\''+xEsc(eqTitulo(p.nombre))+'\',\''+xEsc(eqModelo(e.detalle))+'\')">Permitir como '+(e.tipo==='Computador'?'computador':'celular')+' principal</button>':'';
+    return '<tr><td><b>'+xEsc(eqModelo(e.detalle))+'</b><small>'+xEsc(e.tipo)+(e.id?' · '+xEsc(e.id):'')+(e.hashes.length?' · huella '+xEsc(e.hashes.join(', ')):'')+'</small></td>'+
+      '<td class="c">'+e.marcas+'</td><td class="c">'+(e.alertas?'<b style="color:#B91C1C">'+e.alertas+'</b>':'0')+'</td><td>'+xEsc(e.ultimaTxt)+'</td><td>'+est+'</td><td>'+btn+'</td></tr>';
+  }).join(''):'<tr><td colspan="6" class="pvempty">Sin marcas con datos del equipo en el periodo.</td></tr>';
+  var lgH=p.lugares.length?p.lugares.map(function(l){
+    var donde=l.permitido?'<span class="eqtag bien">'+xEsc(l.zona)+'</span>':(l.clase==='residencial'?'<span class="eqtag mal">Casco urbano: '+xEsc(l.zona)+'</span>':(l.clase==='vigilado'?'<span class="eqtag mal">Zona vigilada: '+xEsc(l.zona)+'</span>':'<span class="eqtag reg">Fuera de zona'+(l.zonaCercana?' · a '+l.distKm+' km de '+xEsc(l.zonaCercana):'')+'</span>'));
+    var btn=!l.permitido&&l.clase!=='vigilado'&&puede?'<button class="eqbtn" onclick="eqAutorizar(\''+xEsc(p.correo)+'\','+l.lat+','+l.lng+',\''+xEsc(eqTitulo(p.nombre))+'\','+l.marcas+')">Autorizar este lugar para '+xEsc(eqTitulo(p.nombre).split(' ')[0])+'</button>':'';
+    return '<tr><td>'+donde+'<small><a href="'+xEsc(l.mapa)+'" target="_blank" rel="noopener">Ver en Google Maps</a> · '+l.lat+', '+l.lng+'</small></td><td class="c">'+l.marcas+'</td><td>'+xEsc(l.ultimaTxt)+'</td><td>'+btn+'</td></tr>';
+  }).join(''):'<tr><td colspan="4" class="pvempty">Sin marcas con GPS en el periodo.</td></tr>';
+  var reg='<div class="eqreg"><div><small>Celular principal registrado</small><b>'+(prin?xEsc(eqModelo(prin.detalle)):(p.cel.id||p.cel.fp?'Registrado, sin marcas en el periodo':'Ninguno aun: se registra con su primera marca'))+'</b><small>'+xEsc(p.cel.id||'')+(p.cel.fp?' · huella '+xEsc(p.cel.fp):'')+(p.cel.fecha?' · desde '+xEsc(p.cel.fecha):'')+(p.cel.llave?' · llave del equipo activa':'')+'</small></div>'+
+    (p.pc.id||p.pc.fp?'<div><small>Computador principal</small><b>'+xEsc(p.pc.id||p.pc.fp)+'</b><small>'+(p.pc.fecha?'desde '+xEsc(p.pc.fecha):'')+(p.pc.llave?' · llave activa':'')+'</small></div>':'')+
+    '<div class="eqacc"><button class="pvchip" onclick="abrirPersona(\''+xEsc(p.correo)+'\')">Ficha</button></div></div>';
+  return '<div class="eqcard abierta">'+cab+'<div class="eqdet">'+reg+
+    '<div class="eqsec">Equipos con los que marco</div><div class="eqtw"><table class="eqt"><thead><tr><th>Equipo</th><th class="c">Marcas</th><th class="c">Alertas</th><th>Ultima vez</th><th>Estado</th><th></th></tr></thead><tbody>'+eqH+'</tbody></table></div>'+
+    '<div class="eqsec">Lugares desde donde marco</div><div class="eqtw"><table class="eqt"><thead><tr><th>Lugar</th><th class="c">Marcas</th><th>Ultima vez</th><th></th></tr></thead><tbody>'+lgH+'</tbody></table></div>'+
+    (puede?'<div class="eqnota">Permitir un celular lo deja como su principal: no le volvera a pedir foto en el y el anterior deja de valer. Autorizar un lugar crea una zona de 250 m solo para esta persona; queda en Lugares permitidos para marcar, donde se puede editar o quitar.</div>':'')+
+    '</div></div>';
+}
+function eqListaActual(){
+  var d=_eq.datos,q=(_eq.q||'').toLowerCase().trim();
+  return (d.personas||[]).filter(function(p){
+    if(q)return (p.nombre+' '+p.correo).toLowerCase().indexOf(q)>=0;
+    if(_eq.filtro==='atencion')return eqAtencion(p);
+    if(_eq.filtro==='equipo')return p.equipos.some(function(e){return e.puedePermitir;});
+    if(_eq.filtro==='lugar')return p.fueraZona>0;
+    return true;
+  });
+}
+async function eqPermitir(correo,tipo,id,hash,nombre,modelo){
+  if(!confirm('Dejar '+modelo+' como '+(tipo==='Computador'?'computador':'celular')+' principal de '+nombre+'?\n\nNo le volvera a pedir foto en ese equipo y el anterior deja de valer. Hazlo solo si confirmaste que es su equipo.'))return;
+  try{var d=await pedirDatos(SCRIPT_URL+'?action=permitirEquipo&email='+encodeURIComponent(currentUser.email)+'&correo='+encodeURIComponent(correo)+'&tipo='+encodeURIComponent(tipo)+'&id='+encodeURIComponent(id)+'&hash='+encodeURIComponent(hash)+'&t='+Date.now());
+    if(d.status==='ok'){showToast(d.msg||'Listo');_eq.abiertas[correo]=true;eqCargar();}else alert(d.msg||'No se pudo guardar.');
+  }catch(e){alert('Ocurrio un inconveniente. Intenta de nuevo.');}
+}
+async function eqAutorizar(correo,lat,lng,nombre,marcas){
+  if(!confirm('Autorizar este lugar solo para '+nombre+'?\n\nSus marcas en un radio de 250 m ya no generaran alerta de ubicacion. Para los demas colaboradores el lugar sigue igual.'))return;
+  try{var d=await pedirDatos(SCRIPT_URL+'?action=autorizarLugar&email='+encodeURIComponent(currentUser.email)+'&correo='+encodeURIComponent(correo)+'&lat='+lat+'&lng='+lng+'&radio=250&t='+Date.now());
+    if(d.status==='ok'){showToast(d.msg||'Listo');_eq.abiertas[correo]=true;eqCargar();}else alert(d.msg||'No se pudo guardar.');
+  }catch(e){alert('Ocurrio un inconveniente. Intenta de nuevo.');}
+}
 
 </script>
 </body>
