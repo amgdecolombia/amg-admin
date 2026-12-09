@@ -817,6 +817,36 @@ input:focus,select:focus,textarea:focus{
 .eqnota{margin-top:10px;font-size:11.5px;color:#64748B;line-height:1.5}
 @media(max-width:700px){.eqctl input{width:100%}.eqacc{margin-left:0}}
 
+.tarcab{display:flex;justify-content:space-between;align-items:flex-end;margin:4px 2px 12px}
+.tarcab h3{margin:0;font-size:18px;color:#0A3D47}.tarcab small{display:block;color:#6B7280;font-size:12px;margin-top:2px}
+.tarcard{background:#fff;border:1.5px solid #E5E7EB;border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.tartit{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0A3D47;margin-bottom:10px}
+.tarauto{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#F8FAFC;border:1px solid #E5E7EB;border-left:4px solid #1E40AF;border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;font-family:inherit}
+.tarauto.am{border-left-color:#D97706}.tarauto.ro{border-left-color:#DC2626}.tarauto:hover{background:#F1F5F9}
+.tarauto b{display:block;font-size:13px;color:#111827}.tarauto small{display:block;font-size:11px;color:#6B7280}
+.taric{width:30px;height:30px;border-radius:8px;background:#EFF6FF;color:#1E40AF;display:flex;align-items:center;justify-content:center;flex:none}
+.taric svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+.tarir{margin-left:auto;font-size:12px;font-weight:700;color:#0A3D47}
+.tarok{font-size:13px;color:#065F46;background:#ECFDF5;border-radius:10px;padding:10px 12px}
+.tarform{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.tarin{padding:9px 11px;border:1.5px solid #E5E7EB;border-radius:10px;font-family:inherit;font-size:13px;background:#fff}
+.tarmain{flex:1;min-width:220px}.tarurg{font-size:12px;color:#6B7280;display:flex;align-items:center;gap:4px}
+.targ{font-size:11px;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:.05em;margin:12px 0 6px}
+.targ.ro{color:#B91C1C}.targ.am{color:#B45309}
+.tarit{display:flex;align-items:flex-start;gap:10px;padding:9px 10px;border:1px solid #F1F5F9;border-radius:10px;margin-bottom:6px;background:#fff}
+.tarit input{margin-top:3px;width:16px;height:16px;accent-color:#0A3D47;flex:none}
+.tarit.venc{border-color:#FECACA;background:#FEF2F2}.tarit.hecha .tartx{color:#9CA3AF;text-decoration:line-through}
+.tartx{flex:1;font-size:13px;color:#111827;line-height:1.35}.tartx small{display:block;font-size:11px;color:#6B7280;text-decoration:none;margin-top:2px}
+.taralta{display:inline-block;background:#DC2626;color:#fff;font-size:10px;font-weight:700;border-radius:99px;padding:1px 7px;margin-right:6px;vertical-align:1px}
+.tarx{border:none;background:none;color:#9CA3AF;cursor:pointer;font-size:13px;padding:2px 4px}.tarx:hover{color:#DC2626}
+.tarvac{font-size:13px;color:#6B7280;padding:6px 2px}
+.tarver{border:none;background:none;color:#1E40AF;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;padding:8px 0}
+.tarbadge{background:#DC2626;color:#fff;border-radius:99px;padding:1px 7px;font-size:10px;margin-left:4px}
+body.solo-veh #tabTareas{display:none!important}
+
+body.solo-veh #asisBtn,body.solo-veh #asisPanel,body.solo-veh #gsearchWrap,body.solo-veh #sabiasQue,body.solo-veh #statsRail,
+body.solo-veh #alertBadge,body.solo-veh #pendingBadge,body.solo-veh #resetBtn,body.solo-veh #pilotoResetBtn{display:none!important}
+
 </style>
 <style id="estiloVidrio">
 /* Estilo vidrio: capa visual opcional. Para quitarlo basta con borrar este bloque. */
@@ -1232,7 +1262,7 @@ function fetchConTiempo(url, ms){
 var BUILD_VERSION='2026.09.16';
 
 
-var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbynbfvdVsaQYoH91BlPp2iKFbMmKK9v0aENqQ6jMg_CxciozKQHmiLufFk27sV9TwPE/exec';
+var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyQXeXGAOfTvpedLIrkJl0p0yHhDflH8VreRJOUDG9MoRk7maEiP_kerCX84-wuGx-F/exec';
 var currentUser=null,allPending=[],allHistory=[],charts={},calEvents=[];
 var calYear=new Date().getFullYear(),calMonth=new Date().getMonth();
 
@@ -9654,6 +9684,133 @@ var RM_CSS='@page{size:1920px 1080px;margin:0}*{box-sizing:border-box;-webkit-pr
     });
   }).catch(fin);
 })();
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  MIS PENDIENTES: lo que el panel tiene por resolver para el lider (solicitudes,
+//  cierres, alertas) mas su propia lista de tareas. GH y el supervisor pueden
+//  asignar tareas a otros lideres. Cada quien ve solo lo suyo.
+// ═══════════════════════════════════════════════════════════════════════════
+var _tar=null,_tarVerHechas=false;
+(function(){
+  try{
+    if(typeof ICO!=='undefined')ICO.check='<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>';
+    NAV_GRUPOS.forEach(function(g){if(g.id==='aprob')g.items.unshift({src:'#tabTareas',t:'Mis pendientes',d:'Lo que tienes por resolver y tus tareas',ico:'check',badge:'badgeTareas'});});
+    var tabs=document.querySelector('.tabs');
+    if(tabs&&!document.getElementById('tabTareas')){
+      var b=document.createElement('button');b.className='tab';b.id='tabTareas';b.setAttribute('data-tab','tareas');
+      b.innerHTML='Mis pendientes <span id="badgeTareas" style="display:none"></span>';b.onclick=function(){switchTab('tareas');};tabs.insertBefore(b,tabs.firstChild);
+    }
+    var ref=document.getElementById('panel-pending');
+    if(ref&&!document.getElementById('panel-tareas')){var p=document.createElement('div');p.className='panel';p.id='panel-tareas';p.innerHTML='<div id="tarBody"></div>';ref.parentNode.insertBefore(p,ref);}
+  }catch(e){}
+  var st=window.switchTab;
+  window.switchTab=function(t){
+    var r=st.apply(this,arguments);
+    if(t==='tareas'){try{_navActivo={grupo:'aprob',item:'#tabTareas'};construirNav();}catch(e){}tarPintar();tarCargar();}
+    return r;
+  };
+  var ie=window.initExtras;
+  window.initExtras=function(){var r=ie.apply(this,arguments);setTimeout(tarCargar,2500);if(!window._tarTimer)window._tarTimer=setInterval(tarCargar,600000);return r;};
+})();
+function tarHoy(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function tarFechaTxt(f){if(!f)return '';var p=f.split('-'),d=new Date(+p[0],+p[1]-1,+p[2]),dias=['dom','lun','mar','mie','jue','vie','sab'];return dias[d.getDay()]+' '+(+p[2])+'/'+p[1];}
+function tarUrl(a,extra){return SCRIPT_URL+'?action='+a+'&email='+encodeURIComponent(currentUser.email)+(currentUser.token?'&token='+encodeURIComponent(currentUser.token):'')+(extra||'')+'&t='+Date.now();}
+async function tarCargar(){
+  if(!currentUser||(typeof esSoloVeh==='function'&&esSoloVeh()))return;
+  try{var d=await pedirDatos(tarUrl('getTareas'));if(d&&d.status==='ok'){_tar=d;tarBadge();if(document.getElementById('panel-tareas').classList.contains('active'))tarPintar();}}catch(e){}
+}
+function tarMias(){return ((_tar&&_tar.tareas)||[]).filter(function(t){return t.mia&&!t.hecha;});}
+function tarBadge(){
+  var hoy=tarHoy(),n=tarMias().filter(function(t){return t.fecha&&t.fecha<=hoy;}).length,b=document.getElementById('badgeTareas');
+  if(b){b.textContent=n||'';b.style.display=n?'inline-block':'none';b.className=n?'tarbadge':'';}
+  try{construirNav();}catch(e){}
+}
+function tarNum(id){var el=document.getElementById(id);if(!el||el.style.display==='none')return 0;return parseInt((el.textContent||'').replace(/\D/g,''),10)||0;}
+function tarAutomaticos(){
+  var it=[],np=tarNum('pendingBadge'),nc=tarNum('badgePendCierre'),na=tarNum('badgeAlertas');
+  if(np)it.push(['bandeja',np+(np===1?' solicitud por aprobar':' solicitudes por aprobar'),'Tiempo extra, permisos, vacaciones y compensatorios','[data-tab="pending"]','az']);
+  if(nc)it.push(['reloj',nc+(nc===1?' jornada sin cerrar':' jornadas sin cerrar'),'Personas que marcaron entrada y no salida','#tabPendCierre','am']);
+  if(na)it.push(['alerta',na+(na===1?' alerta de marcaje sin revisar':' alertas de marcaje sin revisar'),'Marcajes lejos de la zona o cruzados','#tabAlertas','ro']);
+  return it;
+}
+function tarPintar(){
+  var c=document.getElementById('tarBody');if(!c)return;
+  var auto=tarAutomaticos(),hoy=tarHoy(),todas=(_tar&&_tar.tareas)||[];
+  var mias=todas.filter(function(t){return t.mia&&!t.hecha;}).sort(function(a,b){return (b.alta-a.alta)||((a.fecha||'9999')<(b.fecha||'9999')?-1:((a.fecha||'9999')>(b.fecha||'9999')?1:0));});
+  var asignadas=todas.filter(function(t){return t.asignadaPorMi;}),hechas=todas.filter(function(t){return t.mia&&t.hecha;});
+  var grupos=[['Vencidas',mias.filter(function(t){return t.fecha&&t.fecha<hoy;}),'ro'],['Para hoy',mias.filter(function(t){return t.fecha===hoy;}),'am'],['Proximas',mias.filter(function(t){return t.fecha>hoy;}),''],['Sin fecha',mias.filter(function(t){return !t.fecha;}),'']];
+  var opPara='';
+  if(_tar&&_tar.puedeAsignar&&(_tar.lideres||[]).length)opPara='<select id="tarPara" class="tarin"><option value="">Para mi</option>'+_tar.lideres.map(function(l){return '<option value="'+sgE(l.email)+'">Para '+sgE(l.nombre)+'</option>';}).join('')+'</select>';
+  var h='<div class="tarcab"><div><h3>Mis pendientes</h3><small>Lo que el panel tiene por resolver para ti y tu lista de tareas. Solo tu la ves'+(_tar&&_tar.puedeAsignar?', salvo lo que asignes a otro lider.':'.')+'</small></div></div>';
+  h+='<div class="tarcard"><div class="tartit">Lo que el panel tiene para ti</div>'+(auto.length?auto.map(function(a){
+      return '<button class="tarauto '+a[4]+'" onclick="irSeccion(\''+a[3].replace(/"/g,'&quot;')+'\')"><span class="taric">'+svgIco(a[0])+'</span><span><b>'+a[1]+'</b><small>'+a[2]+'</small></span><span class="tarir">Resolver</span></button>';}).join('')
+    :'<div class="tarok">Estas al dia: no tienes solicitudes, cierres ni alertas por resolver.</div>')+'</div>';
+  h+='<div class="tarcard"><div class="tartit">Mis tareas</div>'+
+    '<form class="tarform" onsubmit="tarAgregar();return false"><input id="tarTxt" class="tarin tarmain" maxlength="300" placeholder="Ej: llamar a Daniel por su soporte de incapacidad" autocomplete="off">'+
+    '<input id="tarFecha" class="tarin" type="date" title="Fecha limite (opcional)">'+opPara+
+    '<label class="tarurg"><input type="checkbox" id="tarAlta"> Urgente</label><button class="sgbtn pri" type="submit" id="tarBtn">Agregar</button></form>';
+  if(!_tar)h+='<div class="tarvac">Cargando tu lista...</div>';
+  else if(!mias.length)h+='<div class="tarvac">No tienes tareas abiertas.</div>';
+  grupos.forEach(function(g){if(!g[1].length)return;h+='<div class="targ '+g[2]+'">'+g[0]+' · '+g[1].length+'</div>'+g[1].map(tarFila).join('');});
+  if(asignadas.length){
+    h+='<div class="targ">Asignadas por ti a otros lideres · '+asignadas.filter(function(t){return !t.hecha;}).length+' abiertas</div>'+asignadas.map(tarFila).join('');
+  }
+  if(hechas.length){
+    h+='<button class="tarver" onclick="_tarVerHechas=!_tarVerHechas;tarPintar()">'+(_tarVerHechas?'Ocultar':'Ver')+' completadas ('+hechas.length+')</button>';
+    if(_tarVerHechas)h+=hechas.slice(-20).reverse().map(tarFila).join('');
+  }
+  h+='</div>';
+  c.innerHTML=h;
+}
+function tarFila(t){
+  var hoy=tarHoy(),venc=!t.hecha&&t.fecha&&t.fecha<hoy,meta=[];
+  if(t.fecha)meta.push((venc?'Vencio ':'Para el ')+tarFechaTxt(t.fecha));
+  if(t.mia&&t.por!==t.para)meta.push('Te la asigno '+t.porNombre);
+  if(t.asignadaPorMi)meta.push('Asignada a '+t.paraNombre+(t.hecha?' · completada '+t.completada:' · pendiente'));
+  if(t.hecha&&t.mia)meta.push('Completada '+t.completada);
+  return '<div class="tarit'+(t.hecha?' hecha':'')+(venc?' venc':'')+'">'+
+    '<input type="checkbox" '+(t.hecha?'checked ':'')+(t.mia?'':'disabled title="La completa quien la tiene asignada" ')+'onchange="tarMarcar(\''+t.id+'\',this.checked)">'+
+    '<div class="tartx">'+(t.alta?'<span class="taralta">Urgente</span>':'')+sgE(t.tarea)+(meta.length?'<small>'+sgE(meta.join(' · '))+'</small>':'')+'</div>'+
+    (t.por===currentUser.email?'<button class="tarx" title="Borrar" onclick="tarBorrar(\''+t.id+'\')">&#10005;</button>':'')+'</div>';
+}
+async function tarAccion(a,extra,okMsg){
+  try{var d=await pedirDatos(tarUrl(a,extra));if(d&&d.status==='ok'){_tar=d;tarBadge();tarPintar();if(okMsg)showToast(okMsg);return true;}showToast((d&&(d.msg||d.message))||'No se pudo actualizar la lista.');}
+  catch(e){showToast('No se pudo conectar. Intenta de nuevo.');}
+  return false;
+}
+async function tarAgregar(){
+  var t=document.getElementById('tarTxt'),f=document.getElementById('tarFecha'),p=document.getElementById('tarPara'),al=document.getElementById('tarAlta'),b=document.getElementById('tarBtn');
+  if(!t.value.trim()){t.focus();return;}
+  b.disabled=true;b.textContent='Guardando...';
+  var para=p?p.value:'';
+  await tarAccion('guardarTarea','&tarea='+encodeURIComponent(t.value.trim())+'&fecha='+encodeURIComponent(f.value||'')+'&para='+encodeURIComponent(para)+'&alta='+(al.checked?'1':'0'),para?'Tarea asignada y notificada por correo.':'Tarea agregada.');
+}
+function tarMarcar(id,h){tarAccion('completarTarea','&id='+encodeURIComponent(id)+'&hecha='+(h?'1':'0'),h?'Tarea completada.':'');}
+function tarBorrar(id){tarAccion('borrarTarea','&id='+encodeURIComponent(id),'Tarea borrada.');}
+
+// ═══ Usuario solo de vehiculos (por ejemplo, quien administra la flota) ═══
+// Ve unicamente Vehiculos y GPS. No carga solicitudes, personas, alertas, asistente ni buscador.
+// El servidor ademas le niega cualquier otra consulta, asi que esto es solo la cara visible.
+function esSoloVeh(){try{return !!(currentUser&&rolActual()!=='supervisor'&&(currentUser.permisos||[]).indexOf('solo_vehiculos')>=0);}catch(e){return false;}}
+(function(){
+  ['loadPending','loadHistory','cargarEmpCache','cargarPendientesCierre','doPoll','revisarAlertas','revisarComunicados','cargarEquipoBusqueda','pintarSabiasQue','gsBuscar','asisToggle'].forEach(function(n){
+    var f=window[n];if(typeof f!=='function')return;
+    window[n]=function(){if(esSoloVeh())return;return f.apply(this,arguments);};
+  });
+  var sp=window.startPolling;
+  window.startPolling=function(){if(esSoloVeh()){soloVehEntrar();return;}return sp.apply(this,arguments);};
+  var st=window.switchTab;
+  window.switchTab=function(t){if(esSoloVeh()&&t!=='vehiculos')t='vehiculos';return st.call(this,t);};
+})();
+function soloVehEntrar(){
+  document.body.classList.add('solo-veh');
+  try{if(PERMISOS_TAB.vehiculos.indexOf(rolActual())<0)PERMISOS_TAB.vehiculos.push(rolActual());}catch(e){}
+  document.querySelectorAll('.tabs .tab').forEach(function(b){b.style.display=(b.id==='tabVehiculos')?'inline-block':'none';});
+  var bp=document.getElementById('pendingBadge');if(bp)bp.textContent='';
+  try{_navActivo={grupo:'analisis',item:'#tabVehiculos'};construirNav();}catch(e){}
+  setTimeout(function(){switchTab('vehiculos');},50);
+}
+try{if(typeof PERM_INFO!=='undefined')PERM_INFO.push(['solo_vehiculos','Solo vehiculos','Su usuario ve unicamente Vehiculos y GPS: nada de personas, solicitudes ni reportes']);}catch(e){}
 
 </script>
 </body>
