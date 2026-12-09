@@ -373,6 +373,7 @@ input:focus,select:focus,textarea:focus{
 .pvt input[type=date],.pvt input[type=time],.pvt select,#pvNf,#pvNh,#pvNt{padding:4px 6px;border:1.5px solid #E2E8F0;border-radius:7px;font-family:inherit;font-size:12px}
 
 .alfal{display:flex;gap:5px;align-items:center;font-size:12px;font-weight:600;color:#475569;cursor:pointer;white-space:nowrap}
+.topbar{z-index:95}
 
 /* ═══════ Seguimiento rediseñado, Asistencia de hoy y Calendario (estilo vidrio) ═══════ */
 #supDashboard{background:transparent !important}
@@ -719,6 +720,22 @@ input:focus,select:focus,textarea:focus{
 .alpb{flex:0 0 auto;font-size:10.5px;font-weight:800;border-radius:99px;padding:3px 9px;margin-right:6px;text-transform:uppercase;letter-spacing:.3px}
 .alpbA{background:#FEE2E2;color:#B91C1C;border:1px solid #FCA5A5}.alpbM{background:#FEF3C7;color:#92400E;border:1px solid #FCD34D}.alpbB{background:#F1F5F9;color:#475569;border:1px solid #E2E8F0}
 
+.asisp .askpis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 4px}
+.asisp .askpis span{background:#F1F5F9;border-radius:9px;padding:6px 7px;font-size:10.5px;color:#64748B;line-height:1.25;text-align:center}
+.asisp .askpis b{display:block;font-size:14px;color:#0A3D47}
+.asisp .asobs li{list-style:none;margin:4px 0;padding:5px 8px;border-radius:8px;border-left:3px solid #94A3B8;background:#F8FAFC;font-size:12.5px;line-height:1.4}
+.asisp .asobs{padding-left:0}
+.asisp .asobs li.mal{border-color:#DC2626;background:#FEF2F2}.asisp .asobs li.reg{border-color:#D97706;background:#FFFBEB}.asisp .asobs li.bien{border-color:#059669;background:#ECFDF5}
+.asisp .asnota{margin-top:6px;font-size:12px;color:#92400E;background:#FFFBEB;border-radius:8px;padding:6px 8px}
+.asisp .astab{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+.asisp .astab th,.asisp .astab td{padding:5px 6px;border-bottom:1px solid #EEF2F6;text-align:center}
+.asisp .astab td:first-child{text-align:left;color:#475569}
+.rmcaja{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(135deg,#0A3D47,#0F5260);color:#EAF4F1;border-radius:16px;padding:16px 18px;margin-bottom:14px}
+.rmcaja b{display:block;font-size:15px;color:#fff}.rmcaja small{display:block;font-size:12px;color:#BFD8D2;max-width:640px;line-height:1.45;margin-top:2px}
+.rmctl{display:flex;gap:8px}.rmctl select{padding:8px 10px;border-radius:9px;border:0;font-family:inherit;font-size:12.5px}
+.rmctl button{padding:9px 14px;border:0;border-radius:9px;background:#E07A2E;color:#fff;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer}.rmctl button:disabled{opacity:.6;cursor:wait}
+.rmmsg{flex-basis:100%;font-size:12px;color:#BFD8D2}.rmmsg:empty{display:none}
+
 
 #vehBody{display:flex;flex-direction:column;gap:14px}
 .vehhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.62);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.85)}
@@ -844,7 +861,7 @@ body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;ba
     <div class="login-body">
       <div class="login-err" id="loginErr">Credenciales incorrectas. Verifica tu correo y clave.</div>
       <div class="fg"><label class="lbl">Correo corporativo</label><input class="fi" type="email" id="lEmail" type="text" autocomplete="username" style="width:100%;padding:10px 14px;border:1.5px solid #E5E7EB;border-radius:10px;font-family:inherit;font-size:14px;outline:none;box-sizing:border-box" placeholder="correo@empresa.com"></div>
-      <div class="fg"><label class="lbl">Clave de acceso</label><input class="fi" type="password" id="lPass" placeholder="Clave" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <div class="fg"><label class="lbl">Clave de acceso</label><div style="position:relative"><input class="fi" type="password" id="lPass" placeholder="Clave" autocomplete="current-password" style="padding-right:46px" onkeydown="if(event.key==='Enter')doLogin()"><button type="button" id="lPassVer" onclick="var i=document.getElementById('lPass'),v=i.type==='password';i.type=v?'text':'password';this.setAttribute('aria-label',v?'Ocultar clave':'Mostrar clave');this.title=v?'Ocultar clave':'Mostrar clave';this.innerHTML=v?'<svg width=&quot;20&quot; height=&quot;20&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot;><path d=&quot;M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.1A9.8 9.8 0 0112 5c5 0 9 4.5 10 7-.4 1-1.2 2.3-2.4 3.5M6.1 6.1C4 7.5 2.6 9.6 2 12c1 2.5 5 7 10 7 1.6 0 3.1-.4 4.4-1.1&quot;/></svg>':'<svg width=&quot;20&quot; height=&quot;20&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot;><path d=&quot;M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12z&quot;/><circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;3&quot;/></svg>';i.focus()" aria-label="Mostrar clave" title="Mostrar clave" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;background:transparent;color:#475569;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:8px;padding:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
       <button class="login-btn" onclick="doLogin()">Ingresar</button>
       <div class="forgot-lnk" onclick="openForgot()">Olvide mi clave</div>
     </div>
@@ -1215,7 +1232,7 @@ function fetchConTiempo(url, ms){
 var BUILD_VERSION='2026.09.16';
 
 
-var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw-lIlqgWpYQzhWFAykUtmL8dAhvuupifYt8FamkETM9P19WzyA__wJRIxCPWGiaQVF/exec';
+var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbynbfvdVsaQYoH91BlPp2iKFbMmKK9v0aENqQ6jMg_CxciozKQHmiLufFk27sV9TwPE/exec';
 var currentUser=null,allPending=[],allHistory=[],charts={},calEvents=[];
 var calYear=new Date().getFullYear(),calMonth=new Date().getMonth();
 
@@ -1233,8 +1250,10 @@ function fmtDate(raw){
 }
 
 async function doLogin(){
-  var email=document.getElementById('lEmail').value.trim().toLowerCase();
-  var pass=document.getElementById('lPass').value;
+  // Sesion restaurada al recargar la pagina: el servidor ya valido el comprobante de sesion
+  var dPre=window._dSesion||null;window._dSesion=null;
+  var email=dPre?dPre.email:document.getElementById('lEmail').value.trim().toLowerCase();
+  var pass=dPre?'*':document.getElementById('lPass').value;
   var errEl=document.getElementById('loginErr');
   var btn=document.querySelector('.login-btn');
   errEl.style.display='none';
@@ -1243,7 +1262,7 @@ async function doLogin(){
   try{
     var dispL='';try{var ua=navigator.userAgent||'';var tipoD=/iPad|Tablet/i.test(ua)?'Tablet':(/Mobi|Android|iPhone/i.test(ua)?'Celular':'Computador');var so=/Windows/i.test(ua)?'Windows':(/Mac OS X/i.test(ua)&&!/iPhone|iPad/i.test(ua)?'Mac':(/Android/i.test(ua)?'Android':(/iPhone|iPad/i.test(ua)?'iOS':'Otro')));var nav=/Edg\//.test(ua)?'Edge':(/Chrome\//.test(ua)?'Chrome':(/Safari\//.test(ua)?'Safari':(/Firefox\//.test(ua)?'Firefox':'Otro')));dispL=tipoD+' · '+so+' · '+nav;}catch(eD){}
     var url=SCRIPT_URL+'?action=login&email='+encodeURIComponent(email)+'&pass='+encodeURIComponent(pass)+'&disp='+encodeURIComponent(dispL);
-    var text=null, intento=0;
+    var text=dPre?JSON.stringify(dPre):null, intento=0;
     while(intento<2&&text===null){
       intento++;
       if(intento>1)btn.textContent='Reintentando...';
@@ -1267,6 +1286,7 @@ async function doLogin(){
     if(d.status==='ok'){
       var role=(d.role||'').toLowerCase().trim();
       currentUser={email:email,nombre:d.nombre||email,role:role,permisos:(d.permisos||null),verEquipos:(d.verEquipos||[]),token:(d.token||'')};
+      try{if(d.token)sessionStorage.setItem('amg_ses',JSON.stringify({email:email,token:d.token}));}catch(eSs){}
 
       
       document.getElementById('loginWrap').style.display='none';
@@ -1323,6 +1343,7 @@ async function doLogin(){
 }
 
 function doLogout(){
+  try{sessionStorage.removeItem('amg_ses');sessionStorage.removeItem('amg_tab');}catch(eSs){}
   // La salida queda en la bitacora (sin esperar respuesta)
   try{ if(currentUser&&currentUser.email){ var u=SCRIPT_URL+'?action=logout&email='+encodeURIComponent(currentUser.email)+'&t='+Date.now(); if(navigator.sendBeacon){ fetch(u,{keepalive:true}).catch(function(){}); } else { new Image().src=u; } } }catch(eLo){}
   // Seguridad: nada de una sesion puede quedar visible para la siguiente
@@ -4387,7 +4408,7 @@ function segHtmlCasos(){
       :'<b>'+xEsc(c.marcado)+'</b> marco desde un equipo que no es el suyo';
     if(c.dispositivo.tipo==='Computador'){
       if(c.rafaga)frase='Desde un mismo computador se marco a <b>'+xEsc(c.marcado)+'</b> en pocos minutos';
-      else if(c.sev==='info')frase='<b>'+xEsc(c.marcado)+'</b> marco desde un computador compartido';
+      else if(c.sev==='info')frase='<b>'+xEsc(c.marcado)+'</b> '+xEsc(String(c.motivo||'Marco desde un computador que tambien usan otras personas').replace(/^Marco/,'marco'));
       else frase='<b>'+xEsc(c.marcado)+'</b> marco desde un computador que no suele usar';
     }
     h+='<div style="background:white;border:1.5px solid '+s.bd+';border-left:5px solid '+s.c+';border-radius:12px;margin-bottom:8px;overflow:hidden">'+
@@ -7084,7 +7105,7 @@ function claveGrupo(ymd){
   if(_pv.agrupar==='semana'){var l=new Date(d);l.setDate(d.getDate()-((d.getDay()+6)%7));var k=l.getFullYear()+'-'+String(l.getMonth()+1).padStart(2,'0')+'-'+String(l.getDate()).padStart(2,'0');return {k:k,l:'Sem '+String(l.getDate()).padStart(2,'0')+'/'+String(l.getMonth()+1).padStart(2,'0')};}
   return {k:ymd,l:p[2]+'/'+p[1]};
 }
-function svgBarras(datos,opt){
+function pvBarras(datos,opt){
   opt=opt||{};var W=640,H=opt.h||190,pl=34,pb=26,pt=12,n=datos.length||1,max=Math.max.apply(null,datos.map(function(x){return x.v;}).concat([opt.min||1]));
   if(opt.ref)max=Math.max(max,opt.ref*1.1);
   var bw=Math.max(3,Math.min(38,(W-pl-10)/n*0.7)),step=(W-pl-10)/n,s='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto">';
@@ -7132,12 +7153,12 @@ function renderPersona(){
   var lugar={},cel={},disp={},off=0;
   ms.forEach(function(m){
     var l=m.clase==='en_zona'?(m.zona||'En zona autorizada'):(CLASE_LBL[m.clase]||m.clase);lugar[l]=(lugar[l]||0)+1;
-    var c=m.celular==='propio'?'Su celular':(m.celular==='manual'?'Registro manual':(m.celular==='compartido'?'Celular compartido':'Celular de otra persona'));cel[c]=(cel[c]||0)+1;
+    var c=m.celular==='propio'?'Su celular':(m.celular==='manual'?'Registro manual':((m.celular||'').indexOf('compartido')===0?'Celular compartido':'Celular de otra persona'));cel[c]=(cel[c]||0)+1;
     var dv=(m.dispositivo||'Sin dato').split(' · ')[0].replace(' (por huella)','');disp[dv]=(disp[dv]||0)+1;
     if((m.modo||'').indexOf('Sin conexion')===0)off++;
   });
   var fuera=ms.filter(function(m){return ['residencial','fuera','vigilado','aprox'].indexOf(m.clase)>=0;});
-  var ajeno=ms.filter(function(m){return m.celular&&m.celular.indexOf('de ')===0||m.celular==='compartido';});
+  var ajeno=ms.filter(function(m){return m.celular&&(m.celular.indexOf('de ')===0||m.celular.indexOf('compartido')===0);});
   var estado=function(s){var t=(s.estadoGH+' '+s.estadoDir).toLowerCase();return t.indexOf('rechaz')>=0?'Rechazada':(t.indexOf('aprobado gh')>=0||(/aprobado/.test(t)&&!/pre/.test(t))?'Aprobada':'Pendiente');};
   var solEst={Aprobada:0,Rechazada:0,Pendiente:0};sol.forEach(function(s){solEst[estado(s)]++;});
   // Agrupacion
@@ -7160,8 +7181,8 @@ function renderPersona(){
     kpi(sol.length,'Solicitudes',null,solEst.Aprobada+' aprobadas · '+solEst.Rechazada+' rechazadas · '+solEst.Pendiente+' pendientes')+
   '</div>';
   if(!ms.length&&!sol.length){b.innerHTML=h+'<div class="pvempty" style="padding:30px">No hay marcajes ni solicitudes en este periodo.</div>';return;}
-  h+='<div class="pvg2"><div class="pvc"><div class="pvct">Horas registradas por '+(_pv.agrupar==='dia'?'dia':_pv.agrupar)+'</div>'+svgBarras(serieH,{unit:' h',ref:_pv.agrupar==='dia'?8:null,refLbl:'8 h'})+'</div>'+
-    '<div class="pvc"><div class="pvct">Marcajes para revisar por '+(_pv.agrupar==='dia'?'dia':_pv.agrupar)+' <span class="pvleg">fuera de zona o con celular ajeno</span></div>'+svgBarras(serieD,{min:1})+'</div></div>';
+  h+='<div class="pvg2"><div class="pvc"><div class="pvct">Horas registradas por '+(_pv.agrupar==='dia'?'dia':_pv.agrupar)+'</div>'+pvBarras(serieH,{unit:' h',ref:_pv.agrupar==='dia'?8:null,refLbl:'8 h'})+'</div>'+
+    '<div class="pvc"><div class="pvct">Marcajes para revisar por '+(_pv.agrupar==='dia'?'dia':_pv.agrupar)+' <span class="pvleg">fuera de zona o con celular ajeno</span></div>'+pvBarras(serieD,{min:1})+'</div></div>';
   h+='<div class="pvc"><div class="pvct">Hora de entrada de cada jornada <span class="pvleg"><i style="background:#0F766E"></i>En zona <i style="background:#7C3AED"></i>Fuera de zona <i style="background:#DC2626"></i>Tarde <i style="background:#94A3B8"></i>Manual <i style="background:#B45309;height:2px;border-radius:0"></i>Programada</span></div>'+svgHoras(js)+'</div>';
   h+='<div class="pvg3"><div class="pvc"><div class="pvct">Donde marca</div>'+hbars(lugar,{'Zona residencial':'#DC2626','Fuera de zona':'#7C3AED','Ubicacion aproximada':'#B45309','Registro manual':'#94A3B8','Sin GPS':'#94A3B8'})+'</div>'+
     '<div class="pvc"><div class="pvct">Con que celular</div>'+hbars(cel,{'Celular de otra persona':'#DC2626','Celular compartido':'#B45309','Registro manual':'#94A3B8'})+'</div>'+
@@ -7180,7 +7201,7 @@ function renderPersona(){
   var alertas=ms.filter(function(m){return fuera.indexOf(m)>=0||ajeno.indexOf(m)>=0;});
   if(alertas.length||(d.deOtros||[]).length){
     h+='<div class="pvc"><div class="pvct">Para revisar ('+(alertas.length+(d.deOtros||[]).length)+')</div><div class="pvtw"><table class="pvt"><thead><tr><th>Fecha y hora</th><th>Marcaje</th><th>Situacion</th><th>Ubicacion</th></tr></thead><tbody>'+
-      alertas.map(function(m){var sit=[];if(fuera.indexOf(m)>=0)sit.push(CLASE_LBL[m.clase]+(m.zona?' ('+m.zona+')':'')+(m.distKm?' · a '+m.distKm+' km de '+m.zonaCercana:''));if(ajeno.indexOf(m)>=0)sit.push('Marcado con '+(m.celular==='compartido'?'un celular compartido':'el celular '+m.celular));
+      alertas.map(function(m){var sit=[];if(fuera.indexOf(m)>=0)sit.push(CLASE_LBL[m.clase]+(m.zona?' ('+m.zona+')':'')+(m.distKm?' · a '+m.distKm+' km de '+m.zonaCercana:''));if(ajeno.indexOf(m)>=0)sit.push('Marcado con '+(m.celular.indexOf('compartido')===0?'un celular '+m.celular:'el celular '+m.celular));
         return '<tr><td>'+xEsc(m.fecha)+'</td><td>'+xEsc(m.tipo)+'</td><td><b style="color:#991B1B">'+xEsc(sit.join(' · '))+'</b></td><td>'+mapa(m.mapa)+'</td></tr>';}).join('')+
       (d.deOtros||[]).map(function(o){return '<tr><td>'+xEsc(o.fecha)+'</td><td>'+xEsc(o.tipo)+'</td><td><b style="color:#991B1B">Su celular se uso para marcar a '+xEsc(o.persona)+'</b></td><td></td></tr>';}).join('')+
       '</tbody></table></div></div>';
@@ -8180,7 +8201,7 @@ function asisToggle(){
     '<div class="asisb" id="asisBody"></div>'+
     '<form class="asisf" onsubmit="asisEnviar();return false"><input id="asisIn" autocomplete="off" placeholder="Ej: quien no ha marcado hoy"><button class="sgbtn pri" type="submit">Preguntar</button></form>';
   document.body.appendChild(p);
-  asisBot('Hola '+sgE(String(currentUser&&currentUser.nombre||'').split(' ')[0])+'. Puedo decirte quien marco y quien no, quien llego tarde, quien esta de vacaciones, mostrarte la informacion de una persona o llevarte a cualquier seccion. Prueba con:',ASIS_SUG.map(function(s){return [s,'asisPreguntar(\''+s+'\')'];}));
+  asisBot('Hola '+sgE(String(currentUser&&currentUser.nombre||'').split(' ')[0])+'. Te ayudo con la asistencia de hoy, resumenes de la semana o el mes con lo que conviene revisar, rankings de llegadas tarde u horas extra, la informacion de cada persona de tu equipo y como funciona la herramienta. Prueba con:',ASIS_SUG.map(function(s){return [s,'asisPreguntar(\''+s+'\')'];}));
   setTimeout(function(){var i=document.getElementById('asisIn');if(i)i.focus();},50);
 }
 function asisBot(html,botones){
@@ -8320,7 +8341,7 @@ async function asisResponder(t){
   // Saludos, gracias y ayuda
   if(intent==='saludo'&&!pers.length&&q.split(' ').length<=4){fin('Hola, con gusto te ayudo. Puedes preguntarme por la asistencia de hoy o de ayer, por una persona, por alertas o pedirme que te lleve a una seccion.',ASIS_SUG.slice(0,4).map(function(s){return [s,'asisPreguntar(\''+s+'\')'];}));return;}
   if(intent==='gracias'&&!pers.length){fin('Con gusto. Aqui estoy si necesitas algo mas.');return;}
-  if(intent==='ayuda'){fin('Puedo ayudarte con esto (escribe como te salga, sin tildes no hay problema):<ul class="asul"><li>Quien no ha marcado, quien llego tarde, quien salio</li><li>Lo mismo para <b>ayer</b> o <b>esta semana</b></li><li>Una persona: <i>a que hora llego diego</i>, <i>horario de dora</i></li><li>Vacaciones, permisos e incapacidades de hoy</li><li>Alertas, solicitudes por aprobar, jornadas sin cerrar</li><li>Enviar recordatorio a quienes no han marcado</li><li>Llevarte a cualquier seccion del panel</li></ul>',ASIS_SUG.map(function(s){return [s,'asisPreguntar(\''+s+'\')'];}));return;}
+  if(intent==='ayuda'){fin('Puedo ayudarte con esto (escribe como te salga, sin tildes no hay problema):<ul class="asul"><li><b>Hoy:</b> quien no ha marcado, quien llego tarde, quien salio, quien tiene permiso</li><li><b>Semana o mes:</b> <i>resumen del equipo este mes</i>, <i>quien llego tarde esta semana</i>, <i>quien tiene mas horas extra</i>, <i>quien no ha marcado este mes</i></li><li><b>Una persona:</b> <i>como va diego este mes</i>, <i>a que hora llego dora</i>, <i>horario de sergio</i></li><li><b>Comparar:</b> <i>compara a diego con brayan</i></li><li><b>Como funciona:</b> plazos de correccion, quien aprueba, prioridad de alertas</li></ul>Solo uso la informacion de las personas que tienes a cargo. Salarios, claves, documentos y fotos no se consultan por aqui.',ASIS_SUG.map(function(s){return [s,'asisPreguntar(\''+s+'\')'];}));return;}
   // Contexto: "y ayer?", "y diego?", "y su horario?"
   if(!intent&&_asisCtx.intent&&(dia||pers.length))intent=_asisCtx.intent;
   if(!pers.length&&_asisCtx.persona&&/\b(el|ella|su|sus|esa persona|este|esta|lo|le)\b/.test(q)&&['horario','ficha','marco','salio','tarde','novedad'].indexOf(intent)>=0)pers=[_asisCtx.persona];
@@ -9171,6 +9192,468 @@ async function eqAutorizar(correo,lat,lng,nombre,marcas){
     if(d.status==='ok'){showToast(d.msg||'Listo');_eq.abiertas[correo]=true;eqCargar();}else alert(d.msg||'No se pudo guardar.');
   }catch(e){alert('Ocurrio un inconveniente. Intenta de nuevo.');}
 }
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  ASISTENTE CON CRITERIO
+//  Responde con los datos que el servidor entrega para el usuario (solo su equipo, o todos si
+//  su rol lo permite). Cruza informacion para dar contexto (tardanzas con permiso, horas extra
+//  que cubren la jornada completa, marcas fuera de zona) y nunca consulta informacion
+//  confidencial: salarios, claves, documentos, fotos ni el historial de los lideres.
+// ═══════════════════════════════════════════════════════════════════════════
+var _asisEq={};
+ASIS_SUG=['Resumen del equipo esta semana','Quien no ha marcado hoy','Quien llego tarde esta semana','Quien tiene mas horas extra este mes','Alertas sin revisar','Solicitudes por aprobar'];
+var ASIS_CONF=/(salari|sueldo|nomina|cuanto gana|cuanto le pag|cuanto se le pag|liquidacion|prestacion|cesantia|prima de servicio|bonificacion|clave|contrasena|password|cedula|documento de identidad|numero de identificacion|direccion de (su|la) casa|donde vive|telefono|numero de celular|cuenta bancaria|cuenta de ahorro|banco|fotos?\b|bitacora|historial del equipo de gestion|quien entro al panel|accesos al panel|permisos de usuario|permisos del panel|administradores del panel)/;
+function asisPeriodo(q){
+  if(/mes pasado|mes anterior|ultimo mes cerrado/.test(q))return 'mespasado';
+  if(/ultimos 30|30 dias|ultimo mes/.test(q))return '30';
+  if(/\bmes\b|mensual|este mes|del mes/.test(q))return 'mes';
+  if(/semana|semanal|estos dias|ultimos dias/.test(q))return 'semana';
+  return '';
+}
+async function asisEquipo(per){
+  per=per||'semana';
+  var c=_asisEq[per];if(c&&Date.now()-c._t<180000)return c;
+  try{
+    var d=await pedirDatos(SCRIPT_URL+'?action=getAsistenteEquipo&email='+encodeURIComponent(currentUser.email)+'&periodo='+per+'&t='+Date.now());
+    if(d&&d.status==='ok'){d._t=Date.now();_asisEq[per]=d;return d;}
+  }catch(e){}
+  return null;
+}
+function asisN(n,s,p){return n+' '+(n===1?s:p);}
+function asisH(n){return (Math.round(n*10)/10).toString().replace('.',',')+' h';}
+// Observaciones con criterio para una persona
+function asisObs(p,etq){
+  var o=[];
+  if(!p.dias&&!p.noMarca){
+    var nov=p.novedades.filter(function(n){return n.estado!=='Rechazado';});
+    o.push(['mal','No registra marcas '+etq+'.'+(nov.length?' Tiene '+nov.map(function(n){return n.tipo.toLowerCase()+(n.estado==='Pendiente'?' (pendiente)':'');}).join(', ')+', lo que podria explicarlo.':' No hay vacaciones ni permisos registrados que lo expliquen; vale la pena confirmar.')]);
+    return o;
+  }
+  if(p.tardes){
+    var sin=p.tardes-p.tardesJust;
+    o.push([sin>=3?'mal':'reg',asisN(p.tardes,'llegada tarde','llegadas tarde')+' (promedio '+Math.round(p.minTarde/p.tardes)+' min)'+(p.tardesJust?', '+p.tardesJust+' con permiso ese dia':'')+(sin>=3?'. Ya es un patron: conviene hablarlo.':'.')]);
+  }
+  if(p.incompletas)o.push(['mal',asisN(p.incompletas,'jornada sin entrada o sin salida','jornadas sin entrada o sin salida')+': no suman horas hasta que se corrijan.']);
+  if(p.fueraZona)o.push(['reg',asisN(p.fueraZona,'marca fuera de los lugares autorizados','marcas fuera de los lugares autorizados')+(p.detalleFuera[0]?' (por ejemplo '+p.detalleFuera[0]+')':'')+'. Si es un sitio legitimo, se puede autorizar.']);
+  if(p.ajeno)o.push(['mal','Marco '+asisN(p.ajeno,'vez','veces')+' con un celular que no es el suyo.']);
+  if(p.teJornada)o.push(['reg',asisN(p.teJornada,'solicitud de tiempo extra arranca','solicitudes de tiempo extra arrancan')+' a la hora de entrada: revisar si se esta pidiendo la jornada completa como extra.']);
+  if(p.teHoras&&p.horas&&p.teHoras>p.horas*0.5)o.push(['reg','Las horas extra pedidas ('+asisH(p.teHoras)+') son mas de la mitad de las horas registradas ('+asisH(p.horas)+'). Vale la pena revisarlas.']);
+  if(p.largas)o.push(['reg',asisN(p.largas,'jornada de mas de 12 horas','jornadas de mas de 12 horas')+'.']);
+  if(p.antes>=2)o.push(['reg',asisN(p.antes,'salida antes de la hora','salidas antes de la hora')+'.']);
+  if(!o.length)o.push(['bien','Sin novedades: marca completo y en lugares autorizados.']);
+  return o;
+}
+function asisObsHtml(o){return '<ul class="asul asobs">'+o.map(function(x){return '<li class="'+x[0]+'">'+x[1]+'</li>';}).join('')+'</ul>';}
+function asisResumenPersona(p,d){
+  var prom=p.jornadas?asisH(p.horas/Math.max(1,p.jornadas-p.incompletas||1)):'';
+  var h='<b>'+sgE(asNombre(p.nombre))+'</b>'+(p.area?' · '+sgE(p.area):'')+' · '+sgE(d.etiqueta)+
+    '<div class="askpis"><span><b>'+p.dias+'</b>dias con marca</span><span><b>'+asisH(p.horas)+'</b>registradas</span><span><b>'+p.tardes+'</b>tardes</span><span><b>'+asisH(p.teHoras)+'</b>extra pedidas</span></div>';
+  if(p.tePend)h+='<div class="asnota">'+asisN(p.tePend,'solicitud de tiempo extra pendiente','solicitudes de tiempo extra pendientes')+' de decision.</div>';
+  return h+asisObsHtml(asisObs(p,d.etiqueta));
+}
+var ASIS_METRICAS=[
+  {re:/(horas? extra|tiempo extra|extras)/,k:'teHoras',t:'horas extra pedidas',f:function(p){return asisH(p.teHoras)+(p.tePend?' ('+asisN(p.tePend,'pendiente','pendientes')+')':'');}},
+  {re:/(tarde|impuntual|retras)/,k:'tardes',t:'llegadas tarde',f:function(p){return p.tardes+(p.tardesJust?' ('+p.tardesJust+' con permiso)':'');}},
+  {re:/(alerta|sospech|cruzad|celular de otro|celular ajeno)/,k:'alertas',t:'alertas de marcaje',f:function(p){return String(p.alertas);}},
+  {re:/(fuera de zona|fuera de sitio|fuera del lugar|zona)/,k:'fueraZona',t:'marcas fuera de zona',f:function(p){return String(p.fueraZona);}},
+  {re:/(incomplet|sin cerrar|sin salida|abiertas)/,k:'incompletas',t:'jornadas incompletas',f:function(p){return String(p.incompletas);}},
+  {re:/(horas trabajad|mas horas|trabaja mas|trabajo mas|menos horas|horas registradas)/,k:'horas',t:'horas registradas',f:function(p){return asisH(p.horas);}}
+];
+function asisListaP(ps,fn){
+  return asisLista(ps.map(function(p){return {correo:p.correo,nombre:p.nombre,_p:p};}),function(x){return fn(x._p);});
+}
+async function asisResponderMas(t){
+  var q=asisNorm(t),per=asisPeriodo(q),pers=asisPersonas(q),rol=rolActual();
+  var fin=function(html,bt){asisEscribiendo(false);asisBot(html,bt);};
+  // 1. Informacion confidencial: nunca por el asistente, para ningun rol
+  if(ASIS_CONF.test(q)&&!/permiso(s)? (de|para) (cita|vacaciones|estudio)/.test(q)){
+    var veNom=(rol==='master'||rol==='supervisor')&&document.querySelector('#tabNomina')&&document.getElementById('tabNomina').style.display!=='none';
+    fin('Por seguridad, el asistente no consulta salarios, claves, documentos, fotos ni datos personales, para ningun usuario.'+(veNom?' Puedes verlos directamente en su seccion.':' Si necesitas algo de esto, consultalo con Gestion Humana.'),veNom?[['Ir a Nomina y jornadas','asisIr(\'#tabNomina\')']]:[]);return true;
+  }
+  // 2. Fecha y hora
+  if(/(que dia es|que fecha es|fecha de hoy|que hora es)/.test(q)){var n=new Date();fin('Hoy es '+n.toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+', '+n.toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})+'.');return true;}
+  // 3. Preguntas sobre como funciona la herramienta
+  var FAQ=[
+    [/(correg|correccion).*(plazo|cuanto tiempo|dias|como)|(plazo|como).*(correg|correccion)/,'El colaborador pide la <b>correccion de marcaje</b> desde la app dentro de los <b>3 dias</b> siguientes. Pasado ese plazo llega marcada como fuera de plazo y el jefe directo debe justificarla. Una jornada sin corregir no suma horas hasta que se valide.'],
+    [/(quien aprueba|como se aprueba|flujo de aprobacion|pre aprobad|preaprobad)/,'Las solicitudes pasan por dos manos: el <b>jefe directo</b> las aprueba o rechaza (quedan pre aprobadas) y <b>Gestion Humana</b> da la aprobacion final. El colaborador recibe cada decision por correo.'],
+    [/(prioridad|alerta alta|alertas altas|urgente|que significa (la )?alerta)/,'Las alertas se priorizan solas: <b>Alta</b> (celular de otra persona o motivo que se repite) llega por correo como URGENTE; <b>Media</b> (lugar nuevo, casco urbano, zona vigilada o celular distinto sin foto) llega como Revisar; <b>Baja</b> es lugar ya usado o celular distinto con foto.'],
+    [/falsa alarma/,'Marcar una alerta como falsa alarma quita su efecto en los reportes. Solo lo pueden hacer Gestion Humana y el supervisor; al hacerlo pueden dejar el celular como principal o autorizar el lugar para esa persona.'],
+    [/(cambio de celular|celular nuevo|le robaron|perdio el celular|nuevo celular|pide foto)/,'Si alguien cambio de celular, Gestion Humana lo deja como su equipo principal en <b>Equipos y lugares por colaborador</b> y la app deja de pedir foto. Conviene confirmar antes con la persona que el equipo es suyo.'],
+    [/(autorizar (un )?lugar|lugar nuevo|agregar (una )?(sede|zona|base)|lugares permitidos)/,'Un lugar se autoriza para todos en <b>Lugares permitidos para marcar</b> (pegando un enlace de Google Maps) o solo para una persona desde <b>Equipos y lugares por colaborador</b> o al revisar su alerta.'],
+    [/(sin conexion|sin senal|sin internet|offline)/,'Si no hay senal, la marca se guarda en el celular con la hora real y se envia sola cuando vuelve la conexion. En el registro queda la hora en que marco y la hora en que se subio.']
+  ];
+  if(/(como|que es|que significa|quien|cual|cuando|plazo|explica)/.test(q)||q.split(' ').length<=4){
+    for(var i=0;i<FAQ.length;i++)if(FAQ[i][0].test(q)){fin(FAQ[i][1]);return true;}
+  }
+  // 4. Comparar dos personas
+  if(/(compar|versus|\bvs\b|contra)/.test(q)){
+    var cands=asisPersonasVarias(q);
+    if(cands.length>=2){
+      var d0=await asisEquipo(per||'mes');if(!d0){fin('No pude consultar la informacion en este momento.');return true;}
+      var sel=cands.slice(0,3).map(function(c){return d0.personas.filter(function(x){return x.correo===c.email;})[0];}).filter(Boolean);
+      if(sel.length<2){fin('Solo puedo comparar personas que tienes a cargo.');return true;}
+      var filas=[['Dias con marca','dias'],['Horas registradas','horas'],['Llegadas tarde','tardes'],['Jornadas incompletas','incompletas'],['Marcas fuera de zona','fueraZona'],['Alertas','alertas'],['Horas extra pedidas','teHoras']];
+      fin('Comparacion '+sgE(d0.etiqueta)+':<table class="astab"><tr><th></th>'+sel.map(function(p){return '<th>'+sgE(asNombre(p.nombre).split(' ')[0])+'</th>';}).join('')+'</tr>'+
+        filas.map(function(f){return '<tr><td>'+f[0]+'</td>'+sel.map(function(p){var v=p[f[1]];return '<td>'+(f[1]==='horas'||f[1]==='teHoras'?asisH(v):v)+'</td>';}).join('')+'</tr>';}).join('')+'</table>');
+      return true;
+    }
+  }
+  // 5. Rankings: quien mas / quien menos
+  var met=null;for(var m=0;m<ASIS_METRICAS.length;m++)if(ASIS_METRICAS[m].re.test(q)){met=ASIS_METRICAS[m];break;}
+  var esRank=/(quien|quienes|cual|top|ranking|lista)/.test(q)&&(/\b(mas|menos|mayor|menor)\b/.test(q)||per);
+  if(met&&esRank&&!pers.length){
+    if(!per&&met.k==='tardes')return false;  // "quien llego tarde" sin periodo: lo responde la asistencia de hoy
+    var d1=await asisEquipo(per||'mes');if(!d1){fin('No pude consultar la informacion en este momento.');return true;}
+    var menos=/\b(menos|menor)\b/.test(q);
+    var ps=d1.personas.filter(function(p){return !p.noMarca&&(menos?p.dias>0:p[met.k]>0);}).sort(function(a,b){return menos?a[met.k]-b[met.k]:b[met.k]-a[met.k];});
+    if(!ps.length){fin('Nadie tiene '+met.t+' '+sgE(d1.etiqueta)+'.');return true;}
+    var tot=ps.reduce(function(s,p){return s+p[met.k];},0);
+    var nota='';
+    if(met.k==='teHoras'){var jj=ps.filter(function(p){return p.teJornada;});if(jj.length)nota='<div class="asnota">Ojo: '+asisN(jj.length,'persona tiene','personas tienen')+' solicitudes que arrancan a la hora de entrada; revisa si se esta contando la jornada completa como extra.</div>';}
+    if(met.k==='tardes'){var js=ps.reduce(function(s,p){return s+p.tardesJust;},0);if(js)nota='<div class="asnota">'+asisN(js,'de esas llegadas coincide','de esas llegadas coinciden')+' con un permiso registrado ese dia.</div>';}
+    fin((menos?'Menos ':'Mas ')+met.t+' '+sgE(d1.etiqueta)+(met.k==='horas'||met.k==='teHoras'?' ('+asisH(tot)+' en total)':' ('+tot+' en total)')+':'+asisListaP(ps.slice(0,10),met.f)+nota);
+    return true;
+  }
+  // 6. Quien no ha marcado en la semana o el mes
+  if(per&&/(no ha marcado|no han marcado|no marco|no marcaron|sin marcar|no vino|no vinieron|ausent)/.test(q)&&!pers.length){
+    var d2=await asisEquipo(per);if(!d2){fin('No pude consultar la informacion en este momento.');return true;}
+    var sinM=d2.personas.filter(function(p){return !p.noMarca&&!p.dias;});
+    fin(sinM.length?('<b>'+sinM.length+'</b> '+(sinM.length===1?'persona no tiene':'personas no tienen')+' marcas '+sgE(d2.etiqueta)+':'+asisListaP(sinM,function(p){var nv=p.novedades.filter(function(n){return n.estado!=='Rechazado';});return nv.length?nv.map(function(n){return n.tipo;}).join(', '):'sin permiso ni vacaciones registrados';})):'Todas las personas a tu cargo tienen marcas '+sgE(d2.etiqueta)+'.');
+    return true;
+  }
+  // 7. Resumen de una persona con criterio
+  var pideResumen=/(como va|como le va|como esta|resumen|desempeno|que tal|analisis|como vamos con|cuantas horas|horas de|novedades de|que ha hecho)/.test(q)||(per&&pers.length===1);
+  if(pers.length===1&&(pideResumen||met)){
+    var d3=await asisEquipo(per||'mes');if(!d3){fin('No pude consultar la informacion en este momento.');return true;}
+    var p3=d3.personas.filter(function(x){return x.correo===pers[0].email;})[0];
+    if(!p3){fin('No encontre a esa persona entre quienes tienes a cargo.');return true;}
+    _asisCtx={persona:pers[0],intent:'ficha',dia:'hoy'};
+    fin(asisResumenPersona(p3,d3),[['Ver ficha','asisPersona(\''+sgE(p3.correo)+'\',\'ficha\')'],['Marcajes','asisPersona(\''+sgE(p3.correo)+'\',\'jornadas\')'],['Solicitudes','asisPersona(\''+sgE(p3.correo)+'\',\'solicitudes\')']]);
+    return true;
+  }
+  // 7b. Pidio por alguien que no esta entre sus personas a cargo: no se confirma si existe
+  if(pideResumen&&!pers.length&&asisNombreSuelto(q)){fin('No encontre a esa persona entre quienes tienes a cargo. Revisa el nombre o escribe el nombre y el apellido.');return true;}
+  // 8. Resumen del equipo con criterio
+  if(/(resumen|como va|como vamos|como esta|panorama|balance|que novedades|que debo revisar|que tengo pendiente|en que debo enfocarme|prioridades)/.test(q)&&!pers.length){
+    var d4=await asisEquipo(per||'semana');if(!d4){fin('No pude consultar la informacion en este momento.');return true;}
+    var P=d4.personas.filter(function(p){return !p.noMarca;});
+    var s=function(k){return P.reduce(function(a,p){return a+p[k];},0);};
+    var focos=[];
+    var sinM2=P.filter(function(p){return !p.dias&&!p.novedades.some(function(n){return n.estado!=='Rechazado';});});
+    if(sinM2.length)focos.push(['mal',asisN(sinM2.length,'persona sin marcas y sin permiso registrado','personas sin marcas y sin permiso registrado')+': '+sinM2.slice(0,4).map(function(p){return sgE(asNombre(p.nombre));}).join(', ')+'.']);
+    var inc=P.filter(function(p){return p.incompletas;});if(inc.length)focos.push(['mal',asisN(s('incompletas'),'jornada incompleta','jornadas incompletas')+' en '+asisN(inc.length,'persona','personas')+'. Mientras no se corrijan no suman horas.']);
+    var pat=P.filter(function(p){return p.tardes-p.tardesJust>=3;});if(pat.length)focos.push(['reg','Patron de llegadas tarde (3 o mas sin permiso): '+pat.map(function(p){return sgE(asNombre(p.nombre));}).join(', ')+'.']);
+    var aj=P.filter(function(p){return p.ajeno;});if(aj.length)focos.push(['mal','Marcaron con un celular que no es el suyo: '+aj.map(function(p){return sgE(asNombre(p.nombre))+' ('+p.ajeno+')';}).join(', ')+'.']);
+    var fz=P.filter(function(p){return p.fueraZona;});if(fz.length)focos.push(['reg',asisN(s('fueraZona'),'marca fuera de zona','marcas fuera de zona')+' en '+asisN(fz.length,'persona','personas')+'. Si son sitios legitimos, autorizalos para que dejen de alertar.']);
+    var tj=P.filter(function(p){return p.teJornada;});if(tj.length)focos.push(['reg',asisN(tj.length,'persona pide','personas piden')+' tiempo extra desde la hora de entrada: revisar el criterio antes de aprobar.']);
+    var tp=s('tePend');if(tp)focos.push(['reg',asisN(tp,'solicitud de tiempo extra espera','solicitudes de tiempo extra esperan')+' decision.']);
+    if(!focos.length)focos.push(['bien','Sin focos de atencion: el equipo marca completo y en lugares autorizados.']);
+    fin('<b>'+(d4.alcance==='todos'?'Todo el personal':'Tu equipo')+' · '+sgE(d4.etiqueta)+'</b>'+
+      '<div class="askpis"><span><b>'+P.filter(function(p){return p.dias;}).length+'/'+P.length+'</b>con marcas</span><span><b>'+asisH(s('horas'))+'</b>registradas</span><span><b>'+s('tardes')+'</b>tardes</span><span><b>'+asisH(s('teHoras'))+'</b>extra pedidas</span></div>'+
+      '<div style="margin-top:6px;font-weight:700">En que enfocarte:</div>'+asisObsHtml(focos),
+      [['Quien llego tarde','asisPreguntar(\'quien llego tarde '+(d4.periodo==='mes'?'este mes':'esta semana')+'\')'],['Horas extra','asisPreguntar(\'quien tiene mas horas extra '+(d4.periodo==='mes'?'este mes':'esta semana')+'\')']]);
+    return true;
+  }
+  return false;
+}
+// Varias personas en una misma frase (para comparar)
+function asisPersonasVarias(q){
+  var lista=_eqBusq?Object.keys(_eqBusq).map(function(k){return _eqBusq[k];}):[];
+  var partes=q.split(/\b(?:con|y|vs|versus|contra|a)\b/).map(function(x){return x.trim();}).filter(Boolean);
+  var out=[];
+  partes.forEach(function(pt){var r=asisPersonas(pt);if(r.length===1&&out.indexOf(r[0])<0)out.push(r[0]);});
+  return out;
+}
+(function(){
+  var orig=window.asisResponder;
+  window.asisResponder=async function(t){
+    try{if(await asisResponderMas(t))return;}catch(e){console.error('asistente mas',e);}
+    var q=asisNorm(t);
+    // Preguntas que no tienen que ver con la herramienta: se dice con claridad en lugar de adivinar
+    if(!asisIntent(q)&&!asisPersonas(q).length&&q.split(' ').length>=3&&!SINONIMOS.some(function(s){return s[0].test(q);})){
+      asisEscribiendo(false);
+      asisBot('Eso queda fuera de lo que manejo: soy el asistente del registro de jornada y solo uso la informacion de tu equipo. Puedo ayudarte con asistencia, llegadas tarde, horas extra, alertas, solicitudes y la informacion de cada persona.',ASIS_SUG.slice(0,4).map(function(s){return [s,'asisPreguntar(\''+s+'\')'];}));
+      return;
+    }
+    return orig.apply(this,arguments);
+  };
+})();
+
+// Palabras que parecen un nombre propio y no son parte de la pregunta
+function asisNombreSuelto(q){
+  var comunes='como va le esta resumen desempeno que tal analisis vamos con cuantas horas de novedades ha hecho el la los las del este esta mes semana hoy ayer pasado ultimos dias equipo todos todo general personal gente grupo mi mis nuestro nuestra area empresa por favor y a en para sobre balance panorama prioridades debo revisar enfocarme tengo pendiente pendientes'.split(' ');
+  return q.split(/\s+/).some(function(w){return w.length>=3&&comunes.indexOf(w)<0&&!/^\d+$/.test(w);});
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  EXPORTACIONES LIMPIAS
+//  1. Los Excel salen como .xlsx reales (antes eran paginas HTML con extension .xls y Excel
+//     avisaba que el formato no coincidia). Numeros como numeros, fechas y horas como texto
+//     para que Excel no las cambie, columnas con ancho segun el contenido.
+//  2. Los PDF (ventanas de impresion) imprimen los colores de encabezados y no parten filas,
+//     tarjetas ni titulos entre paginas.
+// ═══════════════════════════════════════════════════════════════════════════
+var XLSX_PROPS={Author:'Hector Solorzano',Company:'AMG de Colombia SAS'};
+function xlsxNombreHoja(t,usados){
+  var n=String(t||'Datos').replace(/^\s*AMG de Colombia S\.?A\.?S\.?\s*[·\-:|]?\s*/i,'').replace(/[\\\/\?\*\[\]:]/g,' ').replace(/\s+/g,' ').trim().slice(0,31)||'Datos',b=n,i=2;
+  while(usados[n]){n=b.slice(0,28)+' '+(i++);}usados[n]=1;return n;
+}
+function xlsxAjustar(ws){
+  if(!ws['!ref'])return ws;
+  var R=XLSX.utils.decode_range(ws['!ref']),anchos=[],unidas={};
+  (ws['!merges']||[]).forEach(function(m){if(m.e.c-m.s.c>=1)unidas[m.s.r+'|'+m.s.c]=1;});
+  for(var r=R.s.r;r<=R.e.r;r++)for(var c=R.s.c;c<=R.e.c;c++){
+    var ad=XLSX.utils.encode_cell({r:r,c:c}),cel=ws[ad];if(!cel)continue;
+    if(cel.t==='s'){
+      var v=String(cel.v);
+      // Numero puro (sin ceros a la izquierda, sin separadores de hora o fecha) pasa a numero
+      if(/^-?(0|[1-9]\d{0,11})([.,]\d+)?$/.test(v.trim())){cel.t='n';cel.v=parseFloat(v.trim().replace(',','.'));delete cel.w;}
+      // Enlaces (mapas, soportes): se dejan clicables con un texto corto
+      else if(/^https?:\/\/\S+$/.test(v.trim())){cel.l={Target:v.trim()};cel.v=/maps/.test(v)?'Ver ubicacion':'Abrir enlace';delete cel.w;}
+    }
+    if(unidas[r+'|'+c])continue;   // los titulos unidos no definen el ancho
+    var largo=String(cel.v==null?'':cel.v).split('\n').reduce(function(m,x){return Math.max(m,x.length);},0);
+    anchos[c]=Math.max(anchos[c]||8,Math.min(60,largo+2));
+  }
+  // La fila de titulo (una sola celda unida) no define el ancho de la primera columna
+  ws['!cols']=anchos.map(function(w){return {wch:w||10};});
+  return ws;
+}
+function htmlAXlsx(html,nombre){
+  var doc=new DOMParser().parseFromString(html,'text/html'),tablas=[].slice.call(doc.querySelectorAll('table'));
+  doc.querySelectorAll('a[href]').forEach(function(a){var u=a.getAttribute('href');if(/^https?:/.test(u))a.textContent=u;});
+  if(!tablas.length)throw new Error('sin tablas');
+  var wb=XLSX.utils.book_new(),usados={};wb.Props=Object.assign({Title:nombre.replace(/\.xlsx$/,'')},XLSX_PROPS);
+  // Una tabla con varias secciones (fila de titulo seguida de encabezados) se parte en una hoja por seccion
+  var partes=[];
+  tablas.forEach(function(t){
+    var filas=[].slice.call(t.querySelectorAll('tr')),inicios=[];
+    filas.forEach(function(tr,i){var cs=tr.querySelectorAll('td,th');var sig=filas[i+1];
+      if(cs.length===1&&+(cs[0].getAttribute('colspan')||1)>=2&&sig&&sig.querySelector('th'))inicios.push(i);});
+    if(inicios.length<2){partes.push(t);return;}
+    inicios.forEach(function(ini,k){
+      var fin=k+1<inicios.length?inicios[k+1]:filas.length,nt=doc.createElement('table');
+      if(k===0)for(var j=0;j<ini;j++)nt.appendChild(filas[j].cloneNode(true));
+      for(var j2=ini;j2<fin;j2++){var tx=filas[j2].textContent.trim();if(j2===fin-1&&!tx)continue;nt.appendChild(filas[j2].cloneNode(true));}
+      nt._titulo=filas[ini].textContent.trim();partes.push(nt);
+    });
+  });
+  tablas=partes;
+  tablas.forEach(function(t,i){
+    // Titulo de la hoja: el texto antes de la tabla o la primera celda
+    var prev=t.previousElementSibling,tit=t._titulo||(prev&&/^(H\d|P|DIV|B)$/.test(prev.tagName)?prev.textContent:'');
+    if(!tit){var c0=t.querySelector('td,th');tit=c0&&c0.getAttribute('colspan')?c0.textContent:(tablas.length>1?'Datos '+(i+1):'Datos');}
+    var ws=XLSX.utils.table_to_sheet(t,{raw:true});
+    XLSX.utils.book_append_sheet(wb,xlsxAjustar(ws),xlsxNombreHoja(tit,usados));
+  });
+  XLSX.writeFile(wb,nombre,{compression:true});
+}
+(function(){
+  var oc=HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click=function(){
+    var a=this;
+    if(a.download&&/\.xls$/i.test(a.download)&&/^blob:/.test(a.href)&&!a._xlsxListo){
+      var nombre=a.download.replace(/\.xls$/i,'.xlsx'),href=a.href;
+      fetch(href).then(function(r){return r.text();}).then(function(html){
+        return vehCargarXlsx().then(function(){htmlAXlsx(html.replace(/^﻿/,''),nombre);});
+      }).catch(function(e){console.warn('xlsx',e);a._xlsxListo=true;try{oc.call(a);}catch(x){}});
+      return;
+    }
+    return oc.apply(this,arguments);
+  };
+})();
+// Los Excel de vehiculos tambien con ancho por contenido y autor
+vehDescargarXlsx=function(nombre,hojas){
+  vehCargarXlsx().then(function(){
+    var wb=XLSX.utils.book_new(),usados={};wb.Props=Object.assign({Title:nombre.replace(/\.xlsx$/,'')},XLSX_PROPS);
+    hojas.forEach(function(h){XLSX.utils.book_append_sheet(wb,xlsxAjustar(XLSX.utils.aoa_to_sheet(h.filas.map(function(f){return f.map(function(v){return v==null?'':v;});}))),xlsxNombreHoja(h.nombre,usados));});
+    XLSX.writeFile(wb,nombre,{compression:true});
+  }).catch(function(){showToast('No se pudo generar el Excel.');});
+};
+// Toda ventana de impresion (PDF) recibe reglas para imprimir bien
+var PRINT_CSS='<style id="amgPrint">*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@media print{thead{display:table-header-group}tr,img,svg,figure,.card,.exp,.ficha,.box,.kpi,.k{break-inside:avoid;page-break-inside:avoid}h1,h2,h3,h4,h5{break-after:avoid;page-break-after:avoid}table{break-inside:auto}p{orphans:3;widows:3}}</style>';
+(function(){
+  var ow=window.open;
+  window.open=function(){
+    var w=ow.apply(window,arguments);
+    try{
+      if(w&&w.document&&(!arguments[0]||arguments[0]==='about:blank')){
+        var d=w.document,owr=d.write;
+        d.write=function(h){
+          if(typeof h==='string'&&h.indexOf('amgPrint')<0){
+            if(/<\/head>/i.test(h))h=h.replace(/<\/head>/i,PRINT_CSS+'</head>');
+            else if(/<body/i.test(h))h=h.replace(/<body/i,PRINT_CSS+'<body');
+          }
+          return owr.call(d,h);
+        };
+      }
+    }catch(e){}
+    return w;
+  };
+})();
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  REPORTE MENSUAL PARA LOS JEFES: la herramienta arma el informe del mes y lo deja listo
+//  para guardar como PDF. Mismo formato visual del reporte de noviembre.
+// ═══════════════════════════════════════════════════════════════════════════
+(function(){
+  try{
+    var p=document.getElementById('panel-reporte');if(!p||document.getElementById('rmCaja'))return;
+    var hoy=new Date(),ops='';
+    for(var i=1;i<=6;i++){var d=new Date(hoy.getFullYear(),hoy.getMonth()-i,1);var v=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);
+      ops+='<option value="'+v+'">'+['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'][d.getMonth()]+' '+d.getFullYear()+'</option>';}
+    var c=document.createElement('div');c.id='rmCaja';c.className='rmcaja';
+    c.innerHTML='<div><b>Reporte mensual para los Jefes</b><small>Informe ejecutivo del mes cerrado: uso, calidad del dato, ingresos de los lideres, solicitudes, alertas, hallazgos y tareas con responsable. Se abre listo para guardar como PDF.</small></div>'+
+      '<div class="rmctl"><select id="rmMes">'+ops+'</select><button id="rmBtn" onclick="rmGenerar()">Generar reporte mensual</button></div><div id="rmMsg" class="rmmsg"></div>';
+    p.insertBefore(c,p.firstChild);
+  }catch(e){}
+})();
+function rmE(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function rmN(n){return String(n).replace('.',',');}
+async function rmGenerar(){
+  var mes=(document.getElementById('rmMes')||{}).value,msg=document.getElementById('rmMsg'),btn=document.getElementById('rmBtn');
+  // La ventana se abre en el clic para que el navegador no la bloquee
+  var w=window.open('','_blank');
+  if(!w){msg.textContent='Permite las ventanas emergentes para ver el reporte.';return;}
+  w.document.write('<p style="font-family:Arial;padding:40px;color:#0A3D47">Preparando el reporte del mes...</p>');
+  btn.disabled=true;msg.textContent='Calculando el mes con los datos del sistema...';
+  try{
+    var d=await pedirDatos(SCRIPT_URL+'?action=getReporteMensual&email='+encodeURIComponent(currentUser.email)+'&mes='+mes+'&t='+Date.now());
+    if(!d||d.status!=='ok'){w.close();msg.textContent=(d&&(d.msg||d.message))||'No se pudo generar el reporte.';btn.disabled=false;return;}
+    var logo=(document.getElementById('amg-logo-b64')||{}).src||'';
+    w.document.open();w.document.write(rmHtml(d,logo));w.document.close();
+    msg.textContent='Listo. En la ventana nueva usa Guardar como PDF.';
+  }catch(e){try{w.close();}catch(x){}msg.textContent='No se pudo generar el reporte. Intenta de nuevo.';}
+  btn.disabled=false;
+}
+function rmHtml(d,logo){
+  var M=d.nombreMes.charAt(0).toUpperCase()+d.nombreMes.slice(1),per=M+' '+d.anio;
+  var mk=d.marcas,jo=d.jornadas,co=d.cobertura,ing=d.ingresos,so=d.solicitudes,al=d.alertas,ba=d.bandeja;
+  var cobPct=co.obligados?Math.round(co.marcaron*100/co.obligados):0,alPct=al.total?Math.round(al.revisadas*100/al.total):100;
+  var abiertas=ba.gh+ba.directores.reduce(function(s,x){return s+x.n;},0);
+  var pie=function(n,src){return '<div class="pie"><span>'+rmE(src||'Fuente: hojas del sistema')+'</span><span>'+per+' · '+n+'</span></div>';};
+  var card=function(chip,cls,num,lab,det){return '<div class="t">'+(chip?'<span class="chip '+cls+'">'+chip+'</span>':'')+'<p class="num '+(cls==='o'?'o':(cls==='b'?'b':''))+'">'+num+'</p><p class="lab">'+lab+'</p><p class="det">'+det+'</p></div>';};
+  var barH=function(items,max,fmt){return '<div class="hb">'+items.map(function(x){return '<div class="hr"><span class="n">'+rmE(x.l)+'</span><span class="tr"><i style="width:'+Math.max(2,Math.round(x.v*100/(max||1)))+'%;'+(x.c?'background:'+x.c:'')+'"></i></span><span class="v">'+(fmt?fmt(x.v):x.v)+'</span></div>';}).join('')+'</div>';};
+  var barV=function(items){var mx=Math.max.apply(null,items.map(function(x){return x.v;}))||1;return '<div class="bars">'+items.map(function(x,i){return '<div class="bar"><b>'+x.v+'</b><i style="height:'+Math.max(6,Math.round(x.v*260/mx))+'px;'+(x.c?'background:'+x.c:'')+'"></i></div>';}).join('')+'</div><div class="blab">'+items.map(function(x){return '<p>'+rmE(x.l)+'</p>';}).join('')+'</div>';};
+  // Veredicto
+  var V=[
+    [cobPct>=85,'Se usa',cobPct+'%','Cobertura',co.marcaron+' de '+co.obligados+' personas obligadas a marcar registraron en el mes'],
+    [mk.gpsPct>=90,'Es confiable',rmN(mk.gpsPct)+'%','Ubicacion verificada',mk.total+' marcas'+(mk.gpsPctPrev!=null?'. El mes anterior era '+rmN(mk.gpsPctPrev)+'%':'')],
+    [ing.lideres&&ing.lideresActivos>=ing.lideres,'Los lideres la usan',ing.lideresActivos+' de '+ing.lideres,'Lideres activos',ing.total+' ingresos en '+ing.dias+' dias distintos'],
+    [alPct>=80,'Detecta',String(al.total),'Alertas generadas',al.revisadas+' revisadas ('+alPct+'%)'+(al.medianaHoras!=null?'. Tiempo tipico de revision: '+rmN(al.medianaHoras)+' h':'')],
+    [jo.pct>=85,jo.pct>=85?'Ordenado':'Por ajustar',jo.pct+'%','Jornadas completas',jo.completas+' con entrada y salida; '+jo.sinPareja+' marcas quedaron sin su pareja'],
+    [abiertas<=10,abiertas<=10?'Al dia':'Por ajustar',String(abiertas),'Solicitudes en bandeja hoy',ba.gh+' esperan a Gestion Humana y '+(abiertas-ba.gh)+' a los directores']
+  ];
+  var bien=V.filter(function(x){return x[0];}).length;
+  var h='<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Reporte '+per+' · Registro de Jornadas</title><meta name="author" content="AMG de Colombia SAS"><style>'+RM_CSS+'</style></head><body>';
+  // 1 Portada
+  h+='<section class="osc" style="justify-content:space-between">'+(logo?'<div class="lg"><img src="'+logo+'"></div>':'')+
+    '<div class="cab" style="gap:18px"><p class="ceja">AMG de Colombia · Inmovimento · Gestion Humana</p><h1>'+per+'<br>en cifras</h1><p class="sub">Herramienta de registro de jornadas: que se hizo, que se encontro, que se movio y que sigue.</p></div>'+
+    '<div class="fila big4">'+[[mk.total,'marcas registradas'],[co.marcaron+' de '+co.obligados,'personas que deben marcar, marcan'],[ing.total,'ingresos al panel'],[alPct+'%','de las alertas revisadas']].map(function(x,i){return '<div><p class="bn'+(i===3?' ac':'')+'">'+x[0]+'</p><p class="bl">'+x[1]+'</p></div>';}).join('')+'</div>'+
+    '<div class="pie"><span>Fuente: hojas del sistema · generado '+rmE(d.generado)+'</span><span>Reporte automatico</span></div></section>';
+  // 2 Veredicto
+  h+='<section><div class="cab"><p class="ceja">Veredicto del mes</p><h2>'+(bien>=4?'La herramienta ya es parte de la operacion':'La herramienta se usa, con puntos por ajustar')+'</h2><p class="sub">Seis indicadores que el sistema mide solo</p></div>'+
+    '<div class="g3">'+V.map(function(x){return card(x[1],x[0]?'b':'o',x[2],x[3],x[4]);}).join('')+'</div>'+pie(2,'Cobertura: personas activas que deben marcar ('+co.exentos+' exentas no cuentan)')+'</section>';
+  // 3 Adopcion
+  h+='<section class="cl"><div class="cab"><p class="ceja">Adopcion</p><h2>Marcas de los ultimos tres meses</h2></div><div class="fila" style="gap:44px;align-items:stretch">'+
+    '<div style="flex:1.4">'+barV(d.tendencia.map(function(x,i){return {l:x.mes.charAt(0).toUpperCase()+x.mes.slice(1),v:x.marcas,c:i===2?'#0A3D47':(i===1?'#5E8F95':'#9FBFBA')};}))+'</div>'+
+    '<div class="col" style="flex:1">'+card('','', d.tendencia.map(function(x){return x.personas;}).join(' → '),'Personas marcando','Correos distintos con marcas en cada mes')+card('','',mk.dias,'Dias con marcas','Dias del mes con al menos un registro')+card('','',rmN(jo.promedio)+' h','Jornada promedio','Entre entrada y salida de las jornadas completas')+'</div></div>'+pie(3,'Fuente: Entradas y Salidas')+'</section>';
+  // 4 Calidad
+  var comp=function(a,b,col){return [{l:'Mes anterior',v:a==null?0:a,c:'#9FBFBA'},{l:M,v:b,c:col}];};
+  h+='<section><div class="cab"><p class="ceja">Calidad del dato</p><h2>Marcas verificadas y registros a mano</h2></div><div class="fila">'+
+    '<div class="t" style="gap:12px"><p class="lab">GPS verificado</p>'+barH(comp(mk.gpsPctPrev,mk.gpsPct,'#2F7D55'),100,function(v){return rmN(v)+'%';})+'<p class="lab" style="margin-top:10px">Registros manuales o corregidos</p>'+barH(comp(mk.manualPctPrev,mk.manualPct,'#B8641E'),Math.max(mk.manualPct,mk.manualPctPrev||0,1)*1.1,function(v){return rmN(v)+'%';})+'</div>'+
+    '<div class="t" style="gap:12px"><p class="lab">Que paso con las marcas</p>'+barH([{l:'Cierres manuales del director',v:mk.cierresManuales},{l:'Alerta de equipo distinto',v:mk.alertasDispositivo,c:'#B8641E'},{l:'Hechas sin senal y subidas despues',v:mk.sinConexion,c:'#5E8F95'}],Math.max(mk.cierresManuales,mk.alertasDispositivo,mk.sinConexion,1))+'<p class="det">De '+mk.total+' marcas del mes.</p></div></div>'+pie(4,'Fuente: Entradas y Salidas, columnas de GPS, estado y modo')+'</section>';
+  // 5 Ingresos
+  var mxI=Math.max.apply(null,ing.porUsuario.map(function(x){return x.ingresos;}).concat([1]));
+  h+='<section class="cl"><div class="cab"><p class="ceja">Ingresos al panel</p><h2>'+ing.total+' ingresos en el mes</h2><p class="sub">Ingresos exitosos por persona · '+ing.fallidos+' intentos fallidos</p></div><div class="fila" style="gap:44px">'+
+    '<div style="flex:1.5">'+barH(ing.porUsuario.slice(0,8).map(function(x){return {l:x.nombre+' · '+x.rol,v:x.ingresos,c:x.rol==='Soporte'?'#9FBFBA':''};}),mxI)+'</div>'+
+    '<div class="col" style="flex:1">'+card('','',ing.dias,'Dias con ingresos','Dias distintos del mes')+card('','',ing.lideresActivos+'/'+ing.lideres,'Lideres que entraron','Directores y Gestion Humana')+'</div></div>'+pie(5,'Fuente: Accesos Sistema')+'</section>';
+  // 6 Gestion
+  if(d.acciones.lista.length)h+='<section><div class="cab"><p class="ceja">Que hicieron los lideres en el panel</p><h2>Cada accion queda registrada</h2><p class="sub">Bitacora del mes'+(d.acciones.desde?' desde el '+rmE(d.acciones.desde):'')+'</p></div>'+
+    '<div class="g4">'+d.acciones.lista.map(function(x){return card('','',x.n,rmE(x.accion),'');}).join('')+'</div>'+pie(6,'Fuente: Bitacora')+'</section>';
+  // 7 Solicitudes
+  h+='<section class="cl"><div class="cab"><p class="ceja">Movimientos del mes</p><h2>'+so.total+' solicitudes pasaron por la herramienta</h2></div>'+
+    '<table><tr><th style="width:28%">Tipo</th><th class="c">Total</th><th class="c">Aprobadas</th><th class="c">Esperan a GH</th><th class="c">Pendientes</th><th class="c">Rechazadas</th></tr>'+
+    so.porTipo.map(function(x){return '<tr><td><b>'+rmE(x.tipo)+'</b></td><td class="c"><b>'+x.total+'</b></td><td class="c">'+x.aprobadas+'</td><td class="c">'+x.esperanGH+'</td><td class="c">'+x.pendientes+'</td><td class="c">'+x.rechazadas+'</td></tr>';}).join('')+'</table>'+
+    '<div class="fila">'+card('','',rmN(so.te.horas)+' h','Tiempo extra declarado','En '+so.te.conHoras+' solicitudes con horas, sin contar rechazadas')+card('',so.fueraPlazo?'o':'',so.fueraPlazo,'Correcciones fuera de plazo',so.fueraPlazo?'La mas tardia, '+so.maxDiasFuera+' dias despues':'Todas llegaron a tiempo')+'</div>'+pie(7,'Fuente: hojas de solicitudes, radicadas en el mes')+'</section>';
+  // 8 Alertas
+  h+='<section><div class="cab"><p class="ceja">Seguridad de marcajes</p><h2>'+al.total+' alertas, '+alPct+'% revisadas</h2></div><div class="fila" style="gap:44px">'+
+    '<div style="flex:1"><p class="lab">Alertas por semana (inicio)</p>'+barV(al.porSemana.map(function(x){return {l:x.semana,v:x.n,c:'#B8641E'};}))+'</div>'+
+    '<div style="flex:1" class="col"><p class="lab">Por motivo</p>'+barH(al.porMotivo.map(function(x){return {l:x.motivo,v:x.n};}),Math.max.apply(null,al.porMotivo.map(function(x){return x.n;}).concat([1])))+
+    '<div class="fila" style="gap:14px">'+card('','b',al.revisadas,'revisadas','')+card('','',al.medianaHoras!=null?rmN(al.medianaHoras)+' h':'Sin dato','mediana de revision','')+card('',al.abiertasHoy?'o':'',al.abiertasHoy,'sin revisar hoy','')+'</div></div></div>'+pie(8,'Fuente: Alertas Marcaje')+'</section>';
+  // 9 Hallazgos
+  if(d.hallazgos.length)h+='<section class="cl"><div class="cab"><p class="ceja">Lo que la herramienta identifico</p><h2>Hallazgos con evidencia</h2></div><div class="ev">'+
+    d.hallazgos.map(function(x){return '<div class="e"><span class="k">'+rmE(x.n)+'</span><div><p><b>'+rmE(x.t)+'.</b> '+rmE(x.d)+'</p><p class="pr">Prueba: '+rmE(x.f)+'</p></div></div>';}).join('')+'</div>'+pie(9)+'</section>';
+  // 10 Tareas
+  var tareas=[];
+  if(ba.gh)tareas.push(['o','Decidir solicitudes que esperan su aprobacion final','Gestion Humana',ba.gh+' solicitudes']);
+  ba.directores.forEach(function(x){tareas.push(['o','Decidir solicitudes de su equipo',x.nombre,x.n+' solicitudes']);});
+  if(al.abiertasHoy)tareas.push(['a','Revisar alertas abiertas','Directores y Gestion Humana',al.abiertasHoy+' alertas']);
+  ba.vacaciones.forEach(function(x){if(x.dias>=3)tareas.push(['o','Responder solicitud de vacaciones de '+x.nombre,'Aprobador asignado','hace '+x.dias+' dias']);});
+  if(co.sinMarcas.length)tareas.push(['a','Confirmar novedad de personas sin marcas','Gestion Humana',co.sinMarcas.length+' personas']);
+  if(so.te.jornada)tareas.push(['a','Acordar criterio de tiempo extra (jornada completa o solo exceso)','Gestion Humana con directores',so.te.jornada+' solicitudes']);
+  h+='<section><div class="cab"><p class="ceja">Tareas con responsable</p><h2>Para cerrar el siguiente mes al dia</h2></div>'+
+    (tareas.length?'<table><tr><th style="width:4%"></th><th style="width:48%">Tarea</th><th style="width:28%">Responsable</th><th>Volumen</th></tr>'+tareas.slice(0,9).map(function(x){return '<tr><td><div class="sem" style="background:'+(x[0]==='o'?'#B8641E':'#0A3D47')+'"></div></td><td><b>'+rmE(x[1])+'</b></td><td>'+rmE(x[2])+'</td><td>'+rmE(x[3])+'</td></tr>';}).join('')+'</table>':'<p class="sub">No hay tareas abiertas: bandeja y alertas al dia.</p>')+
+    pie(10,'Bandeja y alertas segun el estado al generar el reporte')+'</section>';
+  // 11 Cierre
+  h+='<section class="osc" style="justify-content:center;gap:40px"><p class="ceja">Conclusion</p><h1 style="font-size:58px;max-width:1500px">'+(bien>=4?'La herramienta funciona: se usa todos los dias, el dato es confiable y muestra donde actuar.':'La herramienta se usa y ya muestra donde actuar; los puntos por ajustar estan en las tareas.')+'</h1>'+
+    '<div class="fila" style="gap:50px"><div class="col" style="width:480px"><p class="cl1">Lo que va bien</p><p class="sub" style="font-size:22px">'+V.filter(function(x){return x[0];}).map(function(x){return x[3].toLowerCase();}).join(', ')+'.</p></div>'+
+    '<div class="col" style="width:480px"><p class="cl1">Por ajustar</p><p class="sub" style="font-size:22px">'+(V.filter(function(x){return !x[0];}).map(function(x){return x[3].toLowerCase();}).join(', ')||'nada critico este mes')+'.</p></div></div>'+
+    '<div class="pie"><span>Reporte '+per+' · Registro de jornadas</span><span>11</span></div></section>';
+  h+='<div class="np"><button onclick="window.print()">Guardar como PDF</button></div></body></html>';
+  return h;
+}
+var RM_CSS='@page{size:1920px 1080px;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:Inter,"Segoe UI",Arial,sans-serif;color:#13262B;background:#ccc}'+
+ 'section{width:1920px;height:1080px;padding:110px 128px 150px;background:#FBFBF8;position:relative;display:flex;flex-direction:column;gap:36px;page-break-after:always;break-after:page;overflow:hidden;margin:0 auto 20px}'+
+ 'section.osc{background:#0A3D47;color:#EAF2F0}section.cl{background:#F1F4F0}.lg{background:#fff;border-radius:16px;padding:14px 20px;align-self:flex-start}.lg img{height:70px;display:block}'+
+ 'h1{margin:0;font-size:124px;line-height:1;font-weight:700;color:#F4F6F2}h2{margin:0;font-size:60px;line-height:1.08;font-weight:700;color:#0A3D47}.osc h2{color:#F4F6F2}p{margin:0;font-size:26px;line-height:1.35}'+
+ '.ceja{font-size:22px;font-weight:700;letter-spacing:2px;color:#E07A2E;text-transform:uppercase}.cab{display:flex;flex-direction:column;gap:10px}.sub{font-size:28px;color:#4A5B60}.osc .sub{color:#BFD8D5}'+
+ '.pie{position:absolute;left:128px;bottom:56px;right:128px;display:flex;justify-content:space-between;font-size:20px;color:#4A5B60}.osc .pie{color:#9FBFBA}'+
+ '.fila{display:flex;gap:28px}.col{display:flex;flex-direction:column;gap:20px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}'+
+ '.t{flex:1;background:#fff;border:2px solid #D9E0DC;border-radius:20px;padding:26px 30px;display:flex;flex-direction:column;gap:10px;break-inside:avoid}.cl .t{background:#FBFBF8}'+
+ '.num{font-size:76px;font-weight:700;color:#0A3D47;line-height:1}.num.b{color:#2F7D55}.num.o{color:#B8641E}.lab{font-size:26px;font-weight:700}.det{font-size:21px;color:#4A5B60;line-height:1.35}'+
+ '.chip{display:inline-block;align-self:flex-start;font-size:20px;font-weight:700;padding:6px 14px;border-radius:99px}.chip.b{background:#DCEFE4;color:#1F5E3E}.chip.o{background:#FBE5D2;color:#8A4512}'+
+ '.big4{gap:80px}.bn{font-size:76px;font-weight:700;color:#F4F6F2}.bn.ac{color:#E8A06A}.bl{font-size:22px;color:#9FBFBA}'+
+ '.bars{display:flex;align-items:flex-end;gap:40px;height:330px;border-bottom:3px solid #D9E0DC;padding:0 20px}.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;height:100%}'+
+ '.bar i{display:block;width:100%;border-radius:12px 12px 0 0;background:#0A3D47}.bar b{font-size:38px;color:#0A3D47}.blab{display:flex;gap:40px;padding:0 20px}.blab p{flex:1;text-align:center;font-size:22px;color:#4A5B60}'+
+ '.hb{display:flex;flex-direction:column;gap:16px}.hr{display:flex;align-items:center;gap:18px}.hr .n{width:360px;font-size:23px;font-weight:600;text-align:right}.hr .tr{flex:1;height:42px;background:#EDF1EE;border-radius:10px;overflow:hidden}'+
+ '.hr .tr i{display:block;height:100%;background:#0A3D47;border-radius:10px}.hr .v{width:120px;font-size:28px;font-weight:700;color:#0A3D47}'+
+ 'table{width:100%;border-collapse:collapse;font-size:24px;background:#fff}th{text-align:left;font-size:19px;letter-spacing:1px;text-transform:uppercase;color:#4A5B60;padding:12px 14px;border-bottom:3px solid #0A3D47}'+
+ 'td{padding:14px;border-bottom:1px solid #D9E0DC}.c{text-align:center}tr{break-inside:avoid}.sem{width:26px;height:26px;border-radius:50%}'+
+ '.ev{display:flex;flex-direction:column;gap:16px}.e{display:flex;gap:24px;align-items:flex-start;background:#fff;border:2px solid #D9E0DC;border-left:10px solid #E07A2E;border-radius:14px;padding:18px 24px;break-inside:avoid}'+
+ '.e .k{font-size:44px;font-weight:700;color:#0A3D47;min-width:140px;line-height:1}.e p{font-size:23px}.e .pr{font-size:19px;color:#4A5B60;margin-top:4px}.cl1{font-size:30px;font-weight:700;color:#E8A06A}'+
+ '.np{position:fixed;top:16px;right:16px}.np button{font:700 16px Inter,Arial;padding:12px 20px;border:0;border-radius:10px;background:#0A3D47;color:#fff;cursor:pointer}@media print{.np{display:none}body{background:#fff}section{margin:0}}';
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  SESION QUE SOBREVIVE A RECARGAR LA PAGINA
+//  Se guarda solo el comprobante de sesion en esta pestana (se borra al cerrarla o al salir).
+//  Al recargar, el servidor lo valida y devuelve el rol y los permisos vigentes; luego se
+//  vuelve a la seccion donde estaba la persona.
+// ═══════════════════════════════════════════════════════════════════════════
+(function(){
+  var st=window.switchTab;
+  window.switchTab=function(t){var r=st.apply(this,arguments);try{if(currentUser&&t)sessionStorage.setItem('amg_tab',t);}catch(e){}return r;};
+  var raw=null;try{raw=sessionStorage.getItem('amg_ses');}catch(e){}
+  if(!raw)return;
+  var s=null;try{s=JSON.parse(raw);}catch(e){}
+  if(!s||!s.token)return;
+  var btn=document.querySelector('.login-btn'),txt=btn?btn.textContent:'Ingresar';
+  if(btn){btn.disabled=true;btn.textContent='Recuperando tu sesion...';}
+  var fin=function(){if(btn){btn.disabled=false;btn.textContent=txt;}};
+  fetch(SCRIPT_URL+'?action=validarSesion&token='+encodeURIComponent(s.token)+'&t='+Date.now()).then(function(r){return r.text();}).then(function(tx){
+    var d=null;try{d=JSON.parse(tx);}catch(e){}
+    if(!d||d.status!=='ok'||!d.email){try{sessionStorage.removeItem('amg_ses');}catch(e){}fin();return;}
+    window._dSesion={status:'ok',email:d.email,nombre:d.nombre,role:d.role,permisos:d.permisos,verEquipos:d.verEquipos,token:s.token};
+    var tab=null;try{tab=sessionStorage.getItem('amg_tab');}catch(e){}
+    Promise.resolve(doLogin()).then(function(){
+      if(tab&&tab!=='pending')setTimeout(function(){try{switchTab(tab);}catch(e){}},1200);
+    });
+  }).catch(fin);
+})();
 
 </script>
 </body>
