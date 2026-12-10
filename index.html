@@ -814,6 +814,10 @@ input:focus,select:focus,textarea:focus{
 .vanrkh{border-bottom:1px solid #F1F5F9;padding-bottom:6px;margin-bottom:6px}.vanrkh b{display:block;font-size:13px;color:#0F172A}.vanrkh small{font-size:11px;color:#64748B}
 .vanrkf{display:flex;align-items:center;gap:9px;padding:5px 0}.vanrkn{flex:1;font-size:12.5px;font-weight:600;color:#0F172A}.vanrkn small{display:block;font-weight:400;font-size:11px;color:#64748B}
 .vanrkf>b{font-size:14px;color:#0F172A}
+.vanchips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:2px}
+.vanchips>span{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#64748B;margin-right:2px}
+.vanchips button{border:1.5px solid #E2E8F0;background:#fff;border-radius:12px;padding:7px 12px;font-family:inherit;font-size:12.5px;color:#0F172A;cursor:pointer;text-align:left}
+.vanchips button small{display:block;font-size:10.5px;color:#64748B}.vanchips button.on{background:#0A3D47;border-color:#0A3D47;color:#fff}.vanchips button.on small{color:#CCFBF1}
 
 #eqBody{display:flex;flex-direction:column;gap:12px}
 .eqhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.62);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.85)}
@@ -8882,7 +8886,7 @@ function vehIniciar(){
       '<div class="vehfil"><select id="vehPlaca" onchange="_vehFiltro.placa=this.value;vehCargar()"><option value="">Todos los vehiculos</option></select>'+
       '<label>Desde <input type="date" id="vehDesde" onchange="_vehFiltro.desde=this.value;vehCargar()"></label><label>Hasta <input type="date" id="vehHasta" onchange="_vehFiltro.hasta=this.value;vehCargar()"></label>'+
       '<span class="vehrap"><button onclick="vehRango(7)">7 dias</button><button onclick="vehRango(15)">15 dias</button><button onclick="vehRango(30)">30 dias</button><button onclick="vehRango(90)">90 dias</button></span>'+
-      '<span style="flex:1"></span><button class="vehbtn" onclick="vehExcelRango()">Descargar Excel</button><button class="vehbtn osc" onclick="_vehVista===\'analisis\'?vehReporteAnalisis():vehPdfRango()">Descargar reporte PDF</button></div>'+
+      '<span style="flex:1"></span><button class="vehbtn" onclick="vehExcelRango()">Descargar Excel</button><button class="vehbtn osc" onclick="_vehVista===\'analisis\'?(_vehFlota&&!_vehAn?vehReporteFlota():vehReporteAnalisis()):vehPdfRango()">Descargar reporte PDF</button></div>'+
       '<div class="vanvista"><button data-v="analisis" onclick="vehCambiarVista(\'analisis\')">Analisis del vehiculo</button><button data-v="dias" onclick="vehCambiarVista(\'dias\')">Dia por dia</button></div>'+
       '<div id="vehCont"><div class="btvac">Cargando...</div></div>';
   }
@@ -9186,27 +9190,92 @@ function vehNom(n){try{return asNombre(n);}catch(e){return n;}}
 // ── Vista en el panel ───────────────────────────────────────────────────────
 function vehPlacaAnalisis(){
   if(_vehFiltro.placa)return _vehFiltro.placa;
-  var ps=(_veh&&_veh.placas)||[];if(!ps.length)return '';
-  return ps.slice().sort(function(a,b){return a.ultimo<b.ultimo?1:-1;})[0].placa;
+  var ps=(_veh&&_veh.placas)||[];
+  return ps.length===1?ps[0].placa:'';   // con varios carros y "Todos", se muestra la comparacion de la flota
 }
+// Selector carro por carro (y la flota completa)
+function vehChipsCarros(){
+  var ps=((_veh&&_veh.placas)||[]).slice().sort(function(a,b){return a.placa<b.placa?-1:1;});if(!ps.length)return '';
+  var act=_vehFiltro.placa;
+  return '<div class="vanchips"><span>Carro</span>'+(ps.length>1?'<button class="'+(act?'':'on')+'" onclick="vehElegirCarro(\'\')">Toda la flota ('+ps.length+')</button>':'')+
+    ps.map(function(p){return '<button class="'+(act===p.placa||(!act&&ps.length===1)?'on':'')+'" onclick="vehElegirCarro(\''+sgE(p.placa)+'\')"><b>'+sgE(p.placa)+'</b>'+(p.alias?' · '+sgE(p.alias):'')+'<small>ultimo dia '+vehFCorta(p.ultimo)+'</small></button>';}).join('')+'</div>';
+}
+function vehElegirCarro(pl){_vehFiltro.placa=pl;var sel=document.getElementById('vehPlaca');if(sel)sel.value=pl;vehCargar();}
+var _vehFlota=null;
 async function vehCargarAnalisis(fresco){
   var c=document.getElementById('vehCont');if(!c)return;
   var placa=vehPlacaAnalisis();
-  if(!placa){vehPintar();return;}
-  _vehAnCargando=true;
-  c.innerHTML='<div class="btvac">Analizando '+sgE(placa)+' del '+vehFCorta(_vehFiltro.desde)+' al '+vehFCorta(_vehFiltro.hasta)+'... puede tardar unos segundos con rangos largos.</div>';
+  if(!placa){if(((_veh&&_veh.placas)||[]).length>1)return vehCargarFlota(fresco);vehPintar();return;}
+  _vehAnCargando=true;_vehFlota=null;
+  c.innerHTML=vehChipsCarros()+'<div class="btvac">Analizando '+sgE(placa)+' del '+vehFCorta(_vehFiltro.desde)+' al '+vehFCorta(_vehFiltro.hasta)+'... puede tardar unos segundos con rangos largos.</div>';
   try{
     var d=await pedirDatos(SCRIPT_URL+'?action=getVehiculoAnalisis&email='+encodeURIComponent(currentUser.email)+'&placa='+encodeURIComponent(placa)+'&desde='+_vehFiltro.desde+'&hasta='+_vehFiltro.hasta+(fresco?'&fresco=1':''),{intentos:1});
     _vehAnCargando=false;
-    if(!d||d.status!=='ok'){_vehAn=null;c.innerHTML='<div class="btvac">'+sgE((d&&(d.message||d.msg))||'No pudimos armar el analisis.')+'</div>';return;}
+    if(!d||d.status!=='ok'){_vehAn=null;c.innerHTML=vehChipsCarros()+'<div class="btvac">'+sgE((d&&(d.message||d.msg))||'No pudimos armar el analisis.')+'</div>';return;}
     _vehAn=d;vehPintarAnalisis();
-  }catch(e){_vehAnCargando=false;c.innerHTML='<div class="btvac">No pudimos armar el analisis. Revisa la conexion y toca Actualizar.</div>';}
+  }catch(e){_vehAnCargando=false;c.innerHTML=vehChipsCarros()+'<div class="btvac">No pudimos armar el analisis. Revisa la conexion y toca Actualizar.</div>';}
+}
+// ── Comparacion de la flota: el mismo analisis de cada carro, lado a lado ──
+async function vehCargarFlota(fresco){
+  var c=document.getElementById('vehCont'),ps=(_veh.placas||[]).map(function(p){return p.placa;});
+  _vehAn=null;
+  c.innerHTML=vehChipsCarros()+'<div class="btvac">Analizando los '+ps.length+' carros del '+vehFCorta(_vehFiltro.desde)+' al '+vehFCorta(_vehFiltro.hasta)+'...</div>';
+  var rs=await Promise.all(ps.map(function(pl){
+    return pedirDatos(SCRIPT_URL+'?action=getVehiculoAnalisis&email='+encodeURIComponent(currentUser.email)+'&placa='+encodeURIComponent(pl)+'&desde='+_vehFiltro.desde+'&hasta='+_vehFiltro.hasta+(fresco?'&fresco=1':''),{intentos:1})
+      .then(function(d){return {placa:pl,d:d};}).catch(function(){return {placa:pl,d:null};});
+  }));
+  _vehFlota={desde:_vehFiltro.desde,hasta:_vehFiltro.hasta,carros:rs.filter(function(r){return r.d&&r.d.status==='ok';}).map(function(r){return r.d;}),
+    sinUso:rs.filter(function(r){return !(r.d&&r.d.status==='ok');}).map(function(r){return r.placa;})};
+  vehPintarFlota();
+}
+function vehPintarFlota(){
+  var f=_vehFlota,c=document.getElementById('vehCont');if(!f||!c)return;
+  var h=vehChipsCarros();
+  if(!f.carros.length){c.innerHTML=h+'<div class="btvac">Ningun carro tiene recorridos cargados en este rango.</div>';return;}
+  var C=f.carros,num=function(a,k){return a.indicadores[k];};
+  var pos=function(k,get,asc){var o=C.slice().sort(function(x,y){return asc?get(x)-get(y):get(y)-get(x);}),m={};o.forEach(function(x,ix){var v=get(x);m[x.placa]=(ix&&v===get(o[ix-1]))?m[o[ix-1].placa]:ix+1;});return m;};
+  var gIdx=function(a){return a.indice;},pIdx=pos('i',gIdx,false);
+  var vars=[['Km','km',function(a){return a.totales.km;},1],['Horas mov.','h',function(a){return a.totales.horasMov;},1],['Vel. max','km/h',function(a){return a.totales.velMax;},0],
+    ['Excesos /100 km','',function(a){return num(a,'excesos100');},1],['Bruscos /100 km','',function(a){return num(a,'bruscos100');},1],['% sobre limite','',function(a){return num(a,'pctExceso');},1],
+    ['Motor quieto','h',function(a){return a.totales.ralentiH;},1],['Fuera de horario','min',function(a){return a.totales.fueraMin;},0],['Dias no laborales','',function(a){return a.totales.noLab;},0]];
+  var posV=vars.map(function(v){return pos(v[1],v[2],false);});
+  var ord=C.slice().sort(function(x,y){return y.indice-x.indice;});
+  h+='<div class="vancard"><div class="vanrk-tit">Ranking de la flota <small>'+vehFechaTxt(f.desde)+' a '+vehFechaTxt(f.hasta)+'. Posicion general por indice de cuidado: 1 es el carro mejor cuidado. En cada variable, #1 es el que mas tiene. Toca un carro para ver su analisis completo.</small></div>'+
+    '<div class="vehtw"><table class="rpt vanrk"><thead><tr><th>Pos.</th><th>Carro</th><th>Indice</th>'+vars.map(function(v){return '<th>'+v[0]+'</th>';}).join('')+'<th>Quien lo usa mas</th></tr></thead><tbody>'+
+    ord.map(function(a){var n=pIdx[a.placa],top=(a.personas||[]).slice().sort(function(x,y){return y.km-x.km;})[0];
+      return '<tr style="cursor:pointer" onclick="vehElegirCarro(\''+sgE(a.placa)+'\')"><td><span class="vanpos p'+Math.min(n,4)+'">'+n+'</span></td><td><b>'+sgE(a.placa)+'</b>'+(a.alias?' <span class="vanv">· '+sgE(a.alias)+'</span>':'')+'<br><span class="vanv">'+a.totales.dias+(a.totales.dias===1?' dia':' dias')+' con recorrido</span></td>'+
+        '<td><b style="color:'+(a.indice>=80?'#047857':(a.indice>=60?'#B45309':'#B91C1C'))+'">'+a.indice+'</b></td>'+
+        vars.map(function(v,ix){var val=v[2](a)||0;return '<td>'+(val?'<b>#'+posV[ix][a.placa]+'</b> ':'<b>–</b> ')+'<span class="vanv">'+vehN(val,v[3])+(v[1]?' '+v[1]:'')+'</span></td>';}).join('')+
+        '<td>'+(top?sgE(vehNom(top.nombre))+' <span class="vanv">'+vehN(top.km)+' km</span>':'<span class="vanv">Sin dato</span>')+'</td></tr>';}).join('')+'</tbody></table></div>'+
+    (f.sinUso.length?'<div class="vehnota">Sin recorridos cargados en este rango: '+f.sinUso.map(sgE).join(', ')+'.</div>':'')+'</div>';
+  h+='<div class="vangrid">'+
+    '<div class="vancard"><div class="vehsec">Indice de cuidado por carro</div>'+vgHBarras(ord.map(function(a){return {l:a.placa+(a.alias?' · '+a.alias:''),v:a.indice,txt:a.indice+' de 100',color:a.indice>=80?'#047857':(a.indice>=60?VC.ambar:VC.rojo)};}),{pl:130,pr:80})+'</div>'+
+    '<div class="vancard"><div class="vehsec">Kilometros por carro</div>'+vgHBarras(C.slice().sort(function(x,y){return y.totales.km-x.totales.km;}).map(function(a){return {l:a.placa+(a.alias?' · '+a.alias:''),v:a.totales.km,txt:vehN(a.totales.km)+' km'};}),{pl:130,pr:80})+'</div>'+
+    '<div class="vancard"><div class="vehsec">Excesos por cada 100 km por carro</div>'+vgHBarras(C.slice().sort(function(x,y){return num(y,'excesos100')-num(x,'excesos100');}).map(function(a){return {l:a.placa+(a.alias?' · '+a.alias:''),v:num(a,'excesos100'),txt:vehN(num(a,'excesos100'))+' por 100 km',color:VC.rojo};}),{pl:130,pr:120})+'</div>'+
+    '<div class="vancard"><div class="vehsec">Frenadas y aceleraciones bruscas por cada 100 km</div>'+vgHBarras(C.slice().sort(function(x,y){return num(y,'bruscos100')-num(x,'bruscos100');}).map(function(a){return {l:a.placa+(a.alias?' · '+a.alias:''),v:num(a,'bruscos100'),txt:vehN(num(a,'bruscos100'))+' por 100 km',color:VC.ambar};}),{pl:130,pr:120})+'</div></div>';
+  var al=[];C.forEach(function(a){a.dias.forEach(function(d){if(d.alerta)al.push('<b>'+sgE(a.placa)+'</b> · '+vehFCorta(d.fecha)+': '+sgE(d.alerta));});});
+  if(al.length)h+='<div class="vancard"><div class="vehsec">Alertas de la flota</div><ul class="vehhall">'+al.map(function(t){return '<li class="alto">'+t+'</li>';}).join('')+'</ul></div>';
+  c.innerHTML=h;
+}
+function vehReporteFlota(){
+  var f=_vehFlota;if(!f||!f.carros.length){showToast('No hay carros con recorridos en este rango.');return;}
+  var C=f.carros.slice().sort(function(x,y){return y.indice-x.indice;});
+  var css='@page{size:A4 landscape;margin:12mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}body{font-family:Inter,Arial,sans-serif;color:#0F172A;margin:0}header{display:flex;gap:14px;align-items:center;border-bottom:3px solid #0A3D47;padding-bottom:8px;margin-bottom:12px}header img{height:38px}h1{font-size:19px;color:#0A3D47;margin:0}header p{margin:2px 0 0;font-size:11px;color:#64748B}h3{font-size:12px;color:#334155;margin:8px 0 4px;break-after:avoid}table{width:100%;border-collapse:collapse;font-size:10.5px}th{background:#0A3D47;color:#fff;text-align:left;padding:5px 6px}td{border-bottom:1px solid #E2E8F0;padding:5px 6px}tr{break-inside:avoid}.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;margin-top:10px}.dos>div{break-inside:avoid}';
+  var filas=C.map(function(a,ix){var i=a.indicadores,t=a.totales;return '<tr><td><b>'+(ix+1)+'</b></td><td><b>'+sgE(a.placa)+'</b>'+(a.alias?' · '+sgE(a.alias):'')+'</td><td><b>'+a.indice+'</b></td><td>'+t.dias+'</td><td>'+vehN(t.km)+'</td><td>'+vehN(t.horasMov)+'</td><td>'+t.velMax+'</td><td>'+i.excesos100+'</td><td>'+i.bruscos100+'</td><td>'+i.pctExceso+'%</td><td>'+vehN(t.ralentiH)+' h</td><td>'+t.fueraMin+' min</td><td>'+t.noLab+'</td></tr>';}).join('');
+  var w=window.open('','_blank');if(!w){showToast('Permite las ventanas emergentes para descargar el PDF.');return;}
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="author" content="Hector Solorzano"><title>Flota '+f.desde+' a '+f.hasta+'</title><style>'+css+'</style></head><body>'+
+    '<header><img src="'+((document.getElementById('amg-logo-b64')||{}).src||'')+'" onerror="this.remove()"><div><h1>Comparacion de la flota</h1><p>'+vehFechaTxt(f.desde)+' a '+vehFechaTxt(f.hasta)+' · '+C.length+' carros con recorrido</p></div></header>'+
+    '<table><tr><th>Pos.</th><th>Carro</th><th>Indice</th><th>Dias</th><th>Km</th><th>Horas</th><th>Vel. max</th><th>Excesos /100 km</th><th>Bruscos /100 km</th><th>Sobre limite</th><th>Motor quieto</th><th>Fuera horario</th><th>No laborales</th></tr>'+filas+'</table>'+
+    '<div class="dos"><div><h3>Indice de cuidado por carro</h3>'+vgHBarras(C.map(function(a){return {l:a.placa,v:a.indice,txt:a.indice+' de 100',color:a.indice>=80?'#047857':(a.indice>=60?VC.ambar:VC.rojo)};}),{w:480,pl:100,pr:80})+'</div>'+
+    '<div><h3>Kilometros por carro</h3>'+vgHBarras(C.slice().sort(function(x,y){return y.totales.km-x.totales.km;}).map(function(a){return {l:a.placa,v:a.totales.km,txt:vehN(a.totales.km)+' km'};}),{w:480,pl:100,pr:80})+'</div></div>'+
+    '<p style="font-size:10px;color:#64748B;margin-top:10px">Posicion por indice de cuidado: 1 es el carro mejor cuidado. Cada carro tiene su reporte individual con quien lo tuvo y el ranking de conductores.</p><script>setTimeout(function(){window.print();},400);<\/script></body></html>');
+  w.document.close();
 }
 function vehPintarAnalisis(){
   var a=_vehAn,c=document.getElementById('vehCont');if(!a||!c)return;
   var t=a.totales,i=a.indicadores;
   var k=function(v,l,cls,sub){return '<div class="vehk '+(cls||'')+'"><b>'+v+'</b><small>'+l+'</small>'+(sub?'<em class="vehksub">'+sub+'</em>':'')+'</div>';};
-  var h='<div class="vanhead"><div class="vangauge">'+vgIndice(a.indice)+'<div><b>Indice de cuidado</b><small>100 es un carro manejado sin excesos, sin bruscos y sin uso fuera de horario</small></div></div>'+
+  var h=vehChipsCarros()+'<div class="vanhead"><div class="vangauge">'+vgIndice(a.indice)+'<div><b>Indice de cuidado</b><small>100 es un carro manejado sin excesos, sin bruscos y sin uso fuera de horario</small></div></div>'+
     '<div class="vanpen">'+a.penalizaciones.map(function(p){return '<div class="vanpenf"><span>'+sgE(p.que)+'<small>'+sgE(p.dato)+'</small></span><i><u style="width:'+Math.min(100,p.pts/30*100)+'%"></u></i><b>'+(p.pts?'-'+vehN(p.pts):'0')+'</b></div>';}).join('')+'</div></div>';
   h+='<div class="vehks">'+k(t.dias,'Dias con recorrido','',vehFCorta(a.desde)+' a '+vehFCorta(a.hasta))+k(vehN(t.km)+' km','Kilometros','',vehN(i.kmDia)+' km por dia')+
     k(vehN(t.horasMov)+' h','En movimiento','',vehN(i.horasDia)+' h por dia · '+i.velProm+' km/h promedio')+k(t.velMax+' km/h','Velocidad maxima',t.excesos?'mal':'bien')+
