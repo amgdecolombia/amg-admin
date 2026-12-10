@@ -801,6 +801,19 @@ input:focus,select:focus,textarea:focus{
 .vangrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px}
 .vantab td{vertical-align:top}.vanq{font-size:12px;margin:2px 0}.vanpq{max-width:520px;color:#334155}.vanalerta{margin-top:4px;color:#B91C1C;font-weight:700;font-size:12px}
 @media(max-width:700px){.vangrid{grid-template-columns:1fr}.vanpenf{grid-template-columns:1fr 70px 36px}}
+.vanpodios{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.vanpod{border:1px solid #E2E8F0;border-left:4px solid #0F766E;border-radius:12px;padding:10px 12px;background:#fff}
+.vanpod.mal{border-left-color:#DC2626}.vanpod small{display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#64748B}
+.vanpod b{display:block;font-size:14px;color:#0F172A;margin:3px 0 1px}.vanpod span{display:block;font-size:12px;color:#334155}.vanpod em{display:block;font-style:normal;font-size:11px;color:#64748B;margin-top:4px}
+.vanrk-tit{font-size:14px;font-weight:800;color:#0A3D47;margin:6px 0 6px}.vanrk-tit small{display:block;font-size:11.5px;font-weight:500;color:#64748B;margin-top:2px}
+.vanrk td{white-space:nowrap}.vanv{color:#475569;font-size:12px}
+.vanpos{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;font-weight:800;font-size:12px;background:#F1F5F9;color:#334155;flex:none}
+.vanpos.p1{background:#0A3D47;color:#fff}.vanpos.p2{background:#0F766E;color:#fff}.vanpos.p3{background:#99F6E4;color:#0A3D47}
+.vanrks{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:14px}
+.vanrkb{border:1px solid #E2E8F0;border-radius:12px;background:#fff;padding:10px 12px}
+.vanrkh{border-bottom:1px solid #F1F5F9;padding-bottom:6px;margin-bottom:6px}.vanrkh b{display:block;font-size:13px;color:#0F172A}.vanrkh small{font-size:11px;color:#64748B}
+.vanrkf{display:flex;align-items:center;gap:9px;padding:5px 0}.vanrkn{flex:1;font-size:12.5px;font-weight:600;color:#0F172A}.vanrkn small{display:block;font-weight:400;font-size:11px;color:#64748B}
+.vanrkf>b{font-size:14px;color:#0F172A}
 
 #eqBody{display:flex;flex-direction:column;gap:12px}
 .eqhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.62);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.85)}
@@ -1278,7 +1291,7 @@ function fetchConTiempo(url, ms){
 var BUILD_VERSION='2026.09.16';
 
 
-var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx-x0JbNuH9g1karIN2EL1RDDjmNEYI1EukGGdOCAu92GkYSsmZwsUJLfYDmw2wZrsu/exec';
+var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw71pB4eN3YAeJxKMnIYGBvJ87jqneT0t1erRpjG8kjjdXmecfg6fRrxa96LX9dvMAM/exec';
 var currentUser=null,allPending=[],allHistory=[],charts={},calEvents=[];
 var calYear=new Date().getFullYear(),calMonth=new Date().getMonth();
 
@@ -9221,16 +9234,7 @@ function vehPintarAnalisis(){
     '<div class="vancard"><div class="vehsec">A que velocidad anda el carro</div>'+vgHBarras(a.velocidades.map(function(v,ix){return {l:v.rango,v:v.min,txt:vehN(v.min/60)+' h',color:ix>=3?VC.rojo:VC.teal};}),{pl:120,titulo:'Tiempo en movimiento por rango de velocidad'})+'<div class="vehnota">Horas en movimiento en cada rango. En rojo, por encima de 70 km/h.</div></div>'+
     '<div class="vancard"><div class="vehsec">Cuando se usa (minutos en movimiento)</div>'+vgCalor(a.horas,{titulo:'Uso por dia de la semana y hora'})+'<div class="vehnota">Mas oscuro, mas minutos en movimiento a esa hora. Fuera de 5:00 a 19:00 se considera fuera de horario.</div></div>'+
   '</div>';
-  // Por persona
-  if(a.personas.length){
-    var ps=a.personas.filter(function(p){return p.km>=5;});
-    h+='<div class="vancard"><div class="vehsec">Por persona: excesos por cada 100 km</div>'+
-      (ps.length?vgHBarras(ps.map(function(p){return {l:vehNom(p.nombre),v:p.excesos100||0,txt:(p.excesos100||0)+' por 100 km',color:VC.rojo};}),{pl:170,pr:100,titulo:'Excesos por cada 100 km por persona'}):'')+
-      '<div class="vehtw" style="margin-top:8px"><table class="rpt"><thead><tr><th>Persona</th><th>Dias</th><th>Solo</th><th>Supuestos</th><th>Km</th><th>Horas</th><th>Vel. max</th><th>Excesos / 100 km</th><th>Bruscos / 100 km</th><th>Novedades</th></tr></thead><tbody>'+
-      a.personas.map(function(p){var nv=[];if(p.lejos)nv.push(p.lejos+' marcaje'+(p.lejos===1?'':'s')+' lejos del carro');if(p.sinDeclarar)nv.push(p.sinDeclarar+' dia'+(p.sinDeclarar===1?'':'s')+' junto al carro sin declararlo');
-        return '<tr><td><b>'+sgE(vehNom(p.nombre))+'</b></td><td>'+p.dias+'</td><td>'+p.diasSolo+'</td><td>'+p.diasSupuestos+'</td><td>'+vehN(p.km)+'</td><td>'+vehN(p.horas)+'</td><td>'+p.velMax+'</td><td'+((p.excesos100||0)>=10?' class="vrojo"':'')+'>'+(p.excesos100===null?'Pocos km':p.excesos100)+'</td><td>'+(p.bruscos100===null?'Pocos km':p.bruscos100)+'</td><td>'+(nv.join(' · ')||'')+'</td></tr>';}).join('')+'</tbody></table></div>'+
-      '<div class="vehnota">Cuando van varios en el carro el recorrido cuenta para todos, porque el GPS no dice quien manejaba. Lo que mas diferencia a cada persona son los dias en que va sola ("Solo"). Los dias "supuestos" no estan confirmados.</div></div>';
-  }
+  if(a.personas.length)h+='<div class="vancard" id="vanRank">'+vehRankingHtml(a)+'</div>';
   if(a.momentos.length)h+='<div class="vancard"><div class="vehsec">Los momentos de mayor velocidad</div><div class="vehtw"><table class="rpt"><thead><tr><th>Dia</th><th>Hora</th><th>Velocidad</th><th>Donde</th><th>Quien tenia el carro</th><th></th></tr></thead><tbody>'+
     a.momentos.map(function(m){return '<tr><td>'+vehFechaTxt(m.fecha)+'</td><td>'+m.hora+'</td><td class="vrojo">'+m.vel+' km/h</td><td>'+sgE(m.lugar)+'</td><td>'+sgE(m.quien||'Sin dato')+'</td><td><a href="https://maps.google.com/?q='+m.lat+','+m.lng+'" target="_blank" rel="noopener">Ver</a></td></tr>';}).join('')+'</tbody></table></div></div>';
   h+='<div class="vehnota">'+(t.sobrepasosOnTrack?'OnTrack reporta '+t.sobrepasosOnTrack+' sobrepasos en el rango; el panel cuenta cada tramo continuo por encima del limite como un exceso. ':'')+'Los huecos de senal del GPS ('+t.sinSenalMin+' min) no se usan para ningun calculo. Analisis generado '+sgE(a.generado)+'.</div>';
@@ -9255,8 +9259,7 @@ function vehReporteAnalisis(){
     '<div><h3>Cuando se usa</h3>'+vgCalor(a.horas,{w:330})+'</div></div></section>';
   var pag3='<section><h2>Quien tuvo el carro</h2>'+vgCerteza(a.confianza)+
     '<table><tr><th>Dia</th><th>Km</th><th>Certeza</th><th>Quien</th></tr>'+a.dias.map(function(d){return '<tr><td>'+vehFechaTxt(d.fecha)+'</td><td>'+vehN(d.km)+'</td><td>'+d.nivel+'</td><td>'+(d.tuvo.map(function(x){return sgE(vehNom(x.nombre))+' <small>('+x.como.toLowerCase()+(x.confianza?', '+x.confianza.toLowerCase():'')+')</small>';}).join(', ')||'Nadie')+(d.alerta?'<div class="al">'+sgE(d.alerta)+'</div>':'')+'</td></tr>';}).join('')+'</table>'+
-    (a.personas.filter(function(p){return p.km>=5;}).length?'<h3>Excesos por cada 100 km por persona</h3>'+vgHBarras(a.personas.filter(function(p){return p.km>=5;}).map(function(p){return {l:vehNom(p.nombre),v:p.excesos100||0,txt:(p.excesos100||0)+' · '+vehN(p.km)+' km en '+p.dias+' dias',color:VC.rojo};}),{w:680,pl:170,pr:200}):'')+
-    '<p class="n">Cuando van varios en el carro el recorrido cuenta para todos. Supuesto: nadie lo declaro y se deduce por historial, horario y cercania al carro. Indice de cuidado: parte de 100 y resta por excesos, tiempo sobre el limite, bruscos, motor encendido quieto y uso fuera de horario.</p></section>';
+    vehRankPdf(a)+'<p class="n">Cuando van varios en el carro el recorrido cuenta para todos. Supuesto: nadie lo declaro y se deduce por historial, horario y cercania al carro. Indice de cuidado: parte de 100 y resta por excesos, tiempo sobre el limite, bruscos, motor encendido quieto y uso fuera de horario.</p></section>';
   var css='@page{size:A4;margin:14mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}body{font-family:Inter,Arial,sans-serif;color:#0F172A;margin:0}section{page-break-after:always}section:last-child{page-break-after:auto}'+
     'header{display:flex;gap:14px;align-items:center;border-bottom:3px solid #0A3D47;padding-bottom:10px;margin-bottom:14px}header img{height:42px}h1{font-size:20px;color:#0A3D47;margin:0}header p{margin:3px 0 0;font-size:11.5px;color:#64748B}'+
     'h2{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:#0A3D47;margin:16px 0 8px;page-break-after:avoid;break-after:avoid}h3{font-size:11.5px;color:#334155;margin:6px 0 4px;page-break-after:avoid;break-after:avoid}'+
@@ -9267,6 +9270,71 @@ function vehReporteAnalisis(){
   var w=window.open('','_blank');if(!w){showToast('Permite las ventanas emergentes para descargar el PDF.');return;}
   w.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="author" content="Hector Solorzano"><title>Uso y cuidado '+sgE(a.placa)+' '+a.desde+' a '+a.hasta+'</title><style>'+css+'</style></head><body>'+pag1+pag2+pag3+'<script>setTimeout(function(){window.print();},400);<\/script></body></html>');
   w.document.close();
+}
+
+// ── Ranking de conductores con las variables de OnTrack ─────────────────────
+var _vehRankModo='conf';
+var VEH_RANK=[
+  {k:'frenadas100',t:'Frenadas bruscas',u:'por 100 km',d:1,det:function(x){return vehCnt(x.frenadas,'frenadas')+' en '+vehN(x.km)+' km';}},
+  {k:'acel100',t:'Aceleraciones bruscas',u:'por 100 km',d:1,det:function(x){return vehCnt(x.aceleraciones,'aceleraciones')+' en '+vehN(x.km)+' km';}},
+  {k:'excesos100',t:'Excesos de velocidad',u:'por 100 km',d:1,det:function(x){return vehCnt(x.excesos,'excesos')+' en '+vehN(x.km)+' km';}},
+  {k:'velMax',t:'Velocidad maxima',u:'km/h',d:0,det:function(x){return 'promedio en movimiento '+x.velProm+' km/h';}},
+  {k:'pctExceso',t:'Tiempo sobre el limite',u:'% del tiempo',d:1,det:function(x){return x.minExceso+' min de '+vehN(x.horas)+' h en movimiento';}},
+  {k:'pctRalenti',t:'Motor encendido quieto',u:'% del tiempo',d:1,det:function(x){return x.ralentiMin+' min con el carro quieto';}},
+  {k:'fueraMin',t:'Uso fuera de horario',u:'min',d:0,det:function(x){return 'antes de 5:00 o despues de 19:00';}},
+  {k:'km',t:'Kilometros recorridos',u:'km',d:1,det:function(x){return vehN(x.horas)+' h en movimiento';}}
+];
+function vehCnt(v,nom){return Math.abs(v-Math.round(v))<0.05?vehN(v,0)+' '+nom:vehN(v,1)+' '+nom+' (parte compartida)';}
+function vehRankDatos(a){
+  var m=_vehRankModo;
+  return a.personas.map(function(p){var d=p[m==='conf'?'conf':'todo'];return {nombre:vehNom(p.nombre),correo:p.correo,d:d,p:p};}).filter(function(x){return x.d.rankeable;});
+}
+// Posiciones literales: 1 es el que mas tiene. Si dos tienen exactamente el mismo valor comparten posicion (1, 1, 3).
+function vehPosiciones(L,k,asc){
+  var o=L.slice().sort(function(x,y){var a=+(x.d[k]||0),b=+(y.d[k]||0);return asc?a-b:b-a;}),pos=[];
+  o.forEach(function(x,ix){var v=+(x.d[k]||0);pos.push({x:x,v:v,n:(!asc&&v===0)?'–':((ix&&v===pos[ix-1].v)?pos[ix-1].n:ix+1)});});
+  return pos;
+}
+function vehRankingHtml(a){
+  var hayConf=a.personas.some(function(p){return p.conf.rankeable;}),hayTodo=a.personas.some(function(p){return p.todo.rankeable;});
+  if(_vehRankModo==='conf'&&!hayConf&&hayTodo)_vehRankModo='todo';
+  var L=vehRankDatos(a),pint="document.getElementById('vanRank').innerHTML=vehRankingHtml(_vehAn)";
+  var h='<div class="vehsec" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">Ranking de conductores<span style="flex:1"></span>'+
+    '<span class="vanvista" style="background:#F1F5F9"><button class="'+(_vehRankModo==='conf'?'on':'')+'" onclick="_vehRankModo=\'conf\';'+pint+'">Solo dias confirmados</button><button class="'+(_vehRankModo==='todo'?'on':'')+'" onclick="_vehRankModo=\'todo\';'+pint+'">Incluir supuestos</button></span></div>';
+  if(!L.length)return h+'<div class="btvac">Nadie tiene todavia 20 km o mas con el carro en este rango'+(_vehRankModo==='conf'?' en dias confirmados':'')+'.</div>';
+  // Ranking general por puntaje (1 = mejor conductor)
+  var gen=vehPosiciones(L,'puntaje',false),posDe={};
+  VEH_RANK.forEach(function(r){posDe[r.k]={};vehPosiciones(L,r.k,false).forEach(function(q){posDe[r.k][q.x.correo]=q.n;});});
+  h+='<div class="vanrk-tit">Ranking general <small>Puntaje de conduccion de 0 a 100. 1 es quien mejor maneja. En cada variable, la posicion: 1 es quien mas tiene.</small></div>'+
+    '<div class="vehtw"><table class="rpt vanrk"><thead><tr><th>Pos.</th><th>Conductor</th><th>Puntaje</th>'+VEH_RANK.map(function(r){return '<th>'+r.t+'</th>';}).join('')+'<th>Base</th></tr></thead><tbody>'+
+    gen.map(function(q){var x=q.x,pj=x.d.puntaje;
+      return '<tr><td><span class="vanpos p'+Math.min(q.n,4)+'">'+q.n+'</span></td><td><b>'+sgE(x.nombre)+'</b></td><td><b style="color:'+(pj>=80?'#047857':(pj>=60?'#B45309':'#B91C1C'))+'">'+pj+'</b></td>'+
+        VEH_RANK.map(function(r){var n=posDe[r.k][x.correo];return '<td><b>'+(n==='–'?'–':'#'+n)+'</b> <span class="vanv">'+vehN(x.d[r.k]||0,r.d)+'</span></td>';}).join('')+
+        '<td class="vanv">'+x.p.dias+(x.p.dias===1?' dia':' dias')+(x.p.diasSupuestos&&_vehRankModo==='todo'?' ('+x.p.diasSupuestos+' sup.)':'')+' · '+x.d.pctSolo+'% solo</td></tr>';}).join('')+'</tbody></table></div>';
+  // Un ranking por variable
+  h+='<div class="vanrks">'+VEH_RANK.map(function(r){
+    var pos=vehPosiciones(L,r.k,false);
+    if(pos.every(function(q){return q.v===0;}))return '<div class="vanrkb"><div class="vanrkh"><b>'+r.t+'</b><small>'+r.u+'</small></div><div class="vanrkf"><span class="vanrkn" style="font-weight:500;color:#047857">Nadie tiene registros de esto en el rango.</span></div></div>';
+    return '<div class="vanrkb"><div class="vanrkh"><b>'+r.t+'</b><small>'+r.u+' · de mas a menos</small></div>'+pos.map(function(q){
+      return '<div class="vanrkf"><span class="vanpos p'+Math.min(q.n,4)+'">'+q.n+'</span><span class="vanrkn">'+sgE(q.x.nombre)+'<small>'+sgE(r.det(q.x.d))+'</small></span><b>'+vehN(q.v,r.d)+'</b></div>';}).join('')+'</div>';
+  }).join('')+'</div>';
+  var fuera=a.personas.filter(function(p){return !(_vehRankModo==='conf'?p.conf:p.todo).rankeable;});
+  var notas=['Base de comparacion: '+(_vehRankModo==='conf'?'solo dias en que declararon el carro o marcaron junto a el.':'incluye dias en que se supone quien tenia el carro.'),
+    'Solo entra quien lleva 20 km o mas. Las variables se miden por cada 100 km para comparar justo a quien anda mucho con quien anda poco.',
+    'Cuando van varios en el carro, ese tramo se reparte en partes iguales entre ellos porque el GPS no dice quien manejaba; la columna "% solo" muestra cuanto de lo suyo lo hizo sin nadie mas.'];
+  if(fuera.length)notas.push('Fuera del ranking por tener menos de 20 km: '+fuera.map(function(p){return sgE(vehNom(p.nombre));}).join(', ')+'.');
+  h+='<div class="vehnota" style="margin-top:8px">'+notas.join('<br>')+'</div>';
+  return h;
+}
+function vehRankPdf(a){
+  var L=vehRankDatos(a);if(!L.length)return '';
+  var gen=vehPosiciones(L,'puntaje',false),posDe={};
+  VEH_RANK.forEach(function(r){posDe[r.k]={};vehPosiciones(L,r.k,false).forEach(function(q){posDe[r.k][q.x.correo]=q.n;});});
+  var cols=VEH_RANK.slice(0,7);
+  return '<div style="break-inside:avoid"><h3>Ranking de conductores ('+(_vehRankModo==='conf'?'solo dias confirmados':'incluye dias supuestos')+')</h3>'+
+    '<table><tr><th>Pos.</th><th>Conductor</th><th>Puntaje</th>'+cols.map(function(r){return '<th>'+r.t+'<br><small style="font-weight:400">'+r.u+'</small></th>';}).join('')+'</tr>'+
+    gen.map(function(q){var x=q.x;return '<tr><td><b>'+q.n+'</b></td><td><b>'+sgE(x.nombre)+'</b></td><td><b>'+x.d.puntaje+'</b></td>'+cols.map(function(r){var n=posDe[r.k][x.correo];return '<td>'+(n==='–'?'–':'#'+n)+' · '+vehN(x.d[r.k]||0,r.d)+'</td>';}).join('')+'</tr>';}).join('')+
+    '</table><p class="n">Posicion general: 1 es quien mejor maneja. En cada variable: #1 es quien mas tiene. Base: '+(_vehRankModo==='conf'?'dias confirmados':'incluye dias supuestos')+', minimo 20 km; los tramos compartidos se reparten en partes iguales.</p></div>';
 }
 
 
