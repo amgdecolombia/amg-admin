@@ -785,6 +785,22 @@ input:focus,select:focus,textarea:focus{
 .zlinkf button{padding:9px 16px;border:0;border-radius:10px;background:#065F46;color:#fff;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
 .zlinkf button:disabled{opacity:.6;cursor:wait}
 .zlinkm{font-size:12px;margin-top:8px;color:#0C4A6E}.zlinkm.bien{color:#065F46}.zlinkm.mal{color:#B91C1C}
+.vehref{display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:12px;border:1.5px solid rgba(10,61,71,.25);background:#fff;color:#0A3D47;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.vehref:hover{background:#F0FDFA}.vehref:disabled{opacity:.7;cursor:wait}.vehref.gira svg{animation:vehgira 1s linear infinite}@keyframes vehgira{to{transform:rotate(360deg)}}
+.vehhead>label.vehup{margin-left:auto}.vehhead{gap:10px}
+.vanvista{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.9);align-self:flex-start}
+.vanvista button{border:0;background:transparent;border-radius:9px;padding:8px 14px;font-family:inherit;font-size:12.5px;font-weight:700;color:#475569;cursor:pointer}
+.vanvista button.on{background:#0A3D47;color:#fff}
+.vanhead{display:flex;gap:18px;flex-wrap:wrap;align-items:center;padding:14px 18px;border-radius:16px;background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.9)}
+.vangauge{display:flex;align-items:center;gap:10px;min-width:300px}.vangauge b{display:block;color:#0A3D47;font-size:15px}.vangauge small{display:block;font-size:11.5px;color:#64748B;max-width:180px}
+.vanpen{flex:1;min-width:300px;display:flex;flex-direction:column;gap:6px}
+.vanpenf{display:grid;grid-template-columns:minmax(170px,1.3fr) 1fr 42px;gap:10px;align-items:center;font-size:12px;color:#0F172A}
+.vanpenf small{display:block;font-size:10.5px;color:#64748B}.vanpenf i{height:8px;border-radius:4px;background:#F1F5F9;overflow:hidden}.vanpenf u{display:block;height:100%;background:#DC2626;border-radius:4px}.vanpenf b{text-align:right;font-size:12px}
+.vehksub{display:block;font-style:normal;font-size:11px;color:#475569;margin-top:2px}
+.vancard{background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.9);border-radius:16px;padding:12px 16px}
+.vangrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px}
+.vantab td{vertical-align:top}.vanq{font-size:12px;margin:2px 0}.vanpq{max-width:520px;color:#334155}.vanalerta{margin-top:4px;color:#B91C1C;font-weight:700;font-size:12px}
+@media(max-width:700px){.vangrid{grid-template-columns:1fr}.vanpenf{grid-template-columns:1fr 70px 36px}}
 
 #eqBody{display:flex;flex-direction:column;gap:12px}
 .eqhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.62);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.85)}
@@ -1262,7 +1278,7 @@ function fetchConTiempo(url, ms){
 var BUILD_VERSION='2026.09.16';
 
 
-var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyQXeXGAOfTvpedLIrkJl0p0yHhDflH8VreRJOUDG9MoRk7maEiP_kerCX84-wuGx-F/exec';
+var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx-x0JbNuH9g1karIN2EL1RDDjmNEYI1EukGGdOCAu92GkYSsmZwsUJLfYDmw2wZrsu/exec';
 var currentUser=null,allPending=[],allHistory=[],charts={},calEvents=[];
 var calYear=new Date().getFullYear(),calMonth=new Date().getMonth();
 
@@ -8826,8 +8842,11 @@ async function vehSubir(input){
     var dias={};d.puntos.forEach(function(p){dias[p[0].slice(0,10)]=1;});
     msg('Procesando '+d.puntos.length+' puntos GPS de '+sgE(d.placa)+' ('+Object.keys(dias).length+' dia'+(Object.keys(dias).length===1?'':'s')+')...');
     d.action='subirOnTrack';d.token=(currentUser&&currentUser.token)||'';d.email=(currentUser&&currentUser.email)||'';
-    var resp=await fetch(SCRIPT_URL,{method:'POST',body:JSON.stringify(d)});
-    var j=await resp.json();
+    msg('Subiendo '+d.puntos.length+' puntos GPS de '+sgE(d.placa)+'... no cierres esta pantalla.');
+    var ctl=new AbortController(),tmo=setTimeout(function(){ctl.abort();},180000),resp,j;
+    try{resp=await fetch(SCRIPT_URL,{method:'POST',body:JSON.stringify(d),signal:ctl.signal});j=await resp.json();}
+    catch(ex){clearTimeout(tmo);msg('No recibimos confirmacion del servidor (la conexion puede estar lenta o se corto). Toca <b>Actualizar</b> en un minuto: si el dia aparece, quedo cargado; si no, vuelve a subir el archivo. Subirlo dos veces no duplica nada.','mal');return;}
+    clearTimeout(tmo);
     if(j.status!=='ok'){msg(sgE(j.message||j.error||'No se pudo cargar el reporte.'),'mal');return;}
     msg('Listo: '+sgE(j.placa)+' · '+j.dias.map(function(x){return vehFechaTxt(x.fecha)+' ('+x.km+' km'+(x.reemplazado?', actualizado':'')+')';}).join(', '),'bien');
     var fs=j.dias.map(function(x){return x.fecha;}).sort();
@@ -8845,25 +8864,40 @@ function vehIniciar(){
   if(!b.getAttribute('data-ok')){
     b.setAttribute('data-ok','1');
     b.innerHTML='<div class="vehhead"><div><b>Vehiculos y GPS</b><small>Recorridos del reporte de OnTrack cruzados con los marcajes de quienes usan el vehiculo</small></div>'+
-      '<label class="vehup"><input type="file" accept=".xlsx,.xls" onchange="vehSubir(this)" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>Subir reporte de OnTrack</label></div>'+
+      '<label class="vehup"><input type="file" accept=".xlsx,.xls" onchange="vehSubir(this)" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>Subir reporte de OnTrack</label><button class="vehref" id="vehRef" onclick="vehRefrescar()" title="Vuelve a traer la informacion, haya o no reporte nuevo"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>Actualizar</button></div>'+
       '<div id="vehEstado" class="vehest" style="display:none"></div>'+
       '<div class="vehfil"><select id="vehPlaca" onchange="_vehFiltro.placa=this.value;vehCargar()"><option value="">Todos los vehiculos</option></select>'+
       '<label>Desde <input type="date" id="vehDesde" onchange="_vehFiltro.desde=this.value;vehCargar()"></label><label>Hasta <input type="date" id="vehHasta" onchange="_vehFiltro.hasta=this.value;vehCargar()"></label>'+
-      '<span class="vehrap"><button onclick="vehRango(7)">7 dias</button><button onclick="vehRango(30)">30 dias</button><button onclick="vehRango(90)">90 dias</button></span>'+
-      '<span style="flex:1"></span><button class="vehbtn" onclick="vehExcelRango()">Descargar Excel</button><button class="vehbtn osc" onclick="vehPdfRango()">Descargar PDF</button></div>'+
+      '<span class="vehrap"><button onclick="vehRango(7)">7 dias</button><button onclick="vehRango(15)">15 dias</button><button onclick="vehRango(30)">30 dias</button><button onclick="vehRango(90)">90 dias</button></span>'+
+      '<span style="flex:1"></span><button class="vehbtn" onclick="vehExcelRango()">Descargar Excel</button><button class="vehbtn osc" onclick="_vehVista===\'analisis\'?vehReporteAnalisis():vehPdfRango()">Descargar reporte PDF</button></div>'+
+      '<div class="vanvista"><button data-v="analisis" onclick="vehCambiarVista(\'analisis\')">Analisis del vehiculo</button><button data-v="dias" onclick="vehCambiarVista(\'dias\')">Dia por dia</button></div>'+
       '<div id="vehCont"><div class="btvac">Cargando...</div></div>';
   }
   var est=document.getElementById('vehEstado');if(est&&est.innerHTML)est.style.display='';
   vehCargar();
 }
-function vehRango(n){_vehFiltro.desde=vehMenos(n);_vehFiltro.hasta=vehHoy();vehCargar();}
-async function vehCargar(){
+function vehRango(n){_vehFiltro.desde=vehMenos(n-1);_vehFiltro.hasta=vehHoy();vehCargar();}
+function vehCambiarVista(v){_vehVista=v;vehMarcarVista();if(!_veh)return vehCargar();if(v==='analisis')vehCargarAnalisis();else vehPintar();}
+function vehMarcarVista(){document.querySelectorAll('.vanvista button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===_vehVista);});}
+async function vehRefrescar(){
+  var b=document.getElementById('vehRef');if(b){b.disabled=true;b.classList.add('gira');}
+  await vehCargar(true);
+  if(b){b.disabled=false;b.classList.remove('gira');}
+  var est=document.getElementById('vehEstado');
+  if(est&&_veh){var ps=(_veh.placas||[]);est.className='vehest';est.style.display='';
+    var hh=new Date();est.innerHTML='Actualizado a las '+('0'+hh.getHours()).slice(-2)+':'+('0'+hh.getMinutes()).slice(-2)+'. '+(ps.length?'Ultimo dia cargado: '+ps.map(function(p){return sgE(p.placa)+' '+vehFechaTxt(p.ultimo);}).join(', ')+'.':'Aun no hay reportes cargados.');}
+}
+async function vehCargar(fresco){
+  if(_vehFiltro.desde&&_vehFiltro.hasta&&_vehFiltro.desde>_vehFiltro.hasta){var tmp=_vehFiltro.desde;_vehFiltro.desde=_vehFiltro.hasta;_vehFiltro.hasta=tmp;}
+  if(_vehFiltro.desde&&_vehFiltro.hasta&&(new Date(_vehFiltro.hasta)-new Date(_vehFiltro.desde))/86400000>89){showToast('El rango maximo es de 90 dias; lo ajuste.');var dh=new Date(_vehFiltro.hasta+'T12:00:00');dh.setDate(dh.getDate()-89);_vehFiltro.desde=dh.getFullYear()+'-'+('0'+(dh.getMonth()+1)).slice(-2)+'-'+('0'+dh.getDate()).slice(-2);}
+  vehMarcarVista();
   var de=document.getElementById('vehDesde'),ha=document.getElementById('vehHasta');if(de)de.value=_vehFiltro.desde;if(ha)ha.value=_vehFiltro.hasta;
   var est=document.getElementById('vehEstado');if(est&&est.innerHTML)est.style.display='';
   try{
     var d=await pedirDatos(SCRIPT_URL+'?action=getVehiculos&email='+encodeURIComponent(currentUser.email)+'&desde='+_vehFiltro.desde+'&hasta='+_vehFiltro.hasta+'&placa='+encodeURIComponent(_vehFiltro.placa)+'&t='+Date.now());
     if(d.status!=='ok'){document.getElementById('vehCont').innerHTML='<div class="btvac">'+sgE(d.message||'No pudimos cargar los vehiculos.')+'</div>';return;}
-    _veh=d;vehPintar();
+    _veh=d;
+    if(_vehVista==='analisis'&&(_veh.placas||[]).length)await vehCargarAnalisis(fresco);else vehPintar();
   }catch(e){document.getElementById('vehCont').innerHTML='<div class="btvac">No pudimos cargar los vehiculos. Intenta de nuevo.</div>';}
 }
 function vehTotales(dias){
@@ -8913,6 +8947,17 @@ async function vehAbrirDia(placa,fecha){
   }catch(e){var b=document.getElementById('vehDiaB');if(b)b.innerHTML='<div class="btvac">No pudimos abrir el recorrido.</div>';}
 }
 function vehCerrarDia(){try{if(_vehMapa){_vehMapa.remove();_vehMapa=null;}}catch(e){}var m=document.getElementById('vehDia');if(m)m.parentNode.removeChild(m);}
+// Huecos de senal: dos lecturas seguidas separadas mas de 90 s en las que el vehiculo se movio mas de 300 m.
+// Un carro apagado y quieto tampoco reporta, pero eso no es perdida de senal.
+function vehHuecos(rec){
+  var out=[],R=6371000,rad=function(x){return x*Math.PI/180;};
+  for(var i=1;i<rec.length;i++){
+    var a=rec[i-1],c=rec[i],dt=c[0]-a[0];if(dt<=90)continue;
+    var dl=rad(c[2]-a[2]),dn=rad(c[3]-a[3]),x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(rad(a[2]))*Math.cos(rad(c[2]))*Math.sin(dn/2)*Math.sin(dn/2),m=2*R*Math.asin(Math.sqrt(x));
+    if(m>300)out.push({i:i,desde:a[0],hasta:c[0],seg:dt,m:Math.round(m)});
+  }
+  return out;
+}
 function vehPintarDia(){
   var d=_vehDia,r=d.resumen,b=document.getElementById('vehDiaB');if(!b)return;
   var tabla=function(cols,filas,vacio){if(!filas.length)return '<div class="btvac">'+(vacio||'Sin registros.')+'</div>';return '<table class="rpt"><thead><tr>'+cols.map(function(c){return '<th>'+c+'</th>';}).join('')+'</tr></thead><tbody>'+filas.map(function(f){return '<tr>'+f.map(function(v){return '<td>'+v+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table>';};
@@ -8923,7 +8968,10 @@ function vehPintarDia(){
     k(r.frenadas+' / '+r.aceleraciones,'Frenadas / aceleraciones bruscas',(r.frenadas+r.aceleraciones)?'reg':'bien')+k(r.paradas,'Paradas de 10 min o mas')+k(r.fueraHorarioMin+' min','Fuera de horario (5:00 a 19:00)',r.fueraHorarioMin>=10?'reg':'bien')+'</div>';
   if(r.diaNoLaboral)h+='<div class="vehaviso mal">Este dia es domingo o festivo.</div>';
   h+='<div class="vehsec">Lo que hay que mirar</div>'+(d.hallazgos.length?'<ul class="vehhall">'+d.hallazgos.map(function(x){return '<li class="'+x.nivel+'">'+sgE(x.txt)+'</li>';}).join('')+'</ul>':'<div class="vehaviso bien">Sin novedades: el recorrido y los marcajes de este dia no muestran nada fuera de lo normal.</div>');
-  h+='<div class="vehmapw"><div id="vehMapa"></div><div class="vehley"><span><i style="background:#0EA5E9"></i>Recorrido</span><span><i style="background:#EF4444"></i>Exceso de velocidad</span><span><i style="background:#F59E0B"></i>Parada</span><span><i style="background:#7C3AED"></i>Marcaje de una persona</span><span><i style="background:#10B981"></i>Zona registrada</span></div></div>';
+  var hz=vehHuecos(d.recorrido||[]);
+  if(hz.length){var hzMin=Math.round(hz.reduce(function(t,g){return t+g.seg;},0)/60),hmz=function(x){return ('0'+Math.floor(x/3600)).slice(-2)+':'+('0'+Math.floor(x%3600/60)).slice(-2);};
+    h+='<div class="vehaviso">El GPS perdio senal '+(hz.length===1?'una vez':hz.length+' veces')+' ('+hzMin+' min en total: '+hz.slice(0,4).map(function(g){return hmz(g.desde)+' a '+hmz(g.hasta);}).join(', ')+(hz.length>4?' y otros':'')+'). En esos tramos el mapa muestra una linea gris punteada y no se calcula la posicion del vehiculo.</div>';}
+  h+='<div class="vehmapw"><div id="vehMapa"></div><div class="vehley"><span><i style="background:#0EA5E9"></i>Recorrido</span><span><i style="background:#EF4444"></i>Exceso de velocidad</span><span><i style="background:repeating-linear-gradient(90deg,#94A3B8 0 4px,transparent 4px 7px)"></i>Sin senal GPS</span><span><i style="background:#F59E0B"></i>Parada</span><span><i style="background:#7C3AED"></i>Marcaje de una persona</span><span><i style="background:#10B981"></i>Zona registrada</span></div></div>';
   h+='<div class="vehsec">Marcajes de quienes usaron el vehiculo</div>'+tabla(['Hora','Colaborador','Marcaje','Donde marco la persona','Donde estaba el vehiculo','Distancia','Resultado',''],
     d.marcajes.map(function(x){var cls=x.veredicto==='Coincide con el vehiculo'?'bien':(x.veredicto==='Lejos del vehiculo'?'mal':'reg');
       return [x.hora,sgE(btTitulo(x.nombre))+(x.declara?'':'<br><small>No declaro el vehiculo</small>'),sgE(x.tipo)+(x.manual?'<br><small>Registro manual</small>':''),sgE(x.lugarPersona||'Sin ubicacion')+(x.precision?'<br><small>precision '+x.precision+' m</small>':''),sgE(x.lugarVehiculo)+'<br><small>'+sgE(x.estadoVehiculo)+'</small>',vehDist(x.distanciaM),'<span class="vehtag '+cls+'">'+sgE(x.veredicto)+'</span>',gm(x.lat,x.lng)];}),
@@ -8945,10 +8993,21 @@ async function vehPintarMapa(){
   _vehMapa=L.map(el,{layers:[calle]});L.control.layers({'Calles':calle,'Satelite':sat}).addTo(_vehMapa);
   var lim=[],rec=d.recorrido||[],hm=function(s){return ('0'+Math.floor(s/3600)).slice(-2)+':'+('0'+Math.floor(s%3600/60)).slice(-2);};
   (d.zonas||[]).forEach(function(z){L.circle([z.lat,z.lng],{radius:z.radio,color:'#10B981',weight:1.5,fillOpacity:.06}).addTo(_vehMapa).bindPopup('<b>'+sgE(z.nombre)+'</b>');});
+  // Se dibuja solo entre puntos reales del GPS. Rojo unicamente entre dos lecturas seguidas en exceso.
+  // Si el GPS dejo de reportar (hueco de senal), no se inventa el camino: va una linea gris punteada.
+  var huecos=vehHuecos(rec),esHueco={};huecos.forEach(function(g){esHueco[g.i]=g;});
+  var tramo=null,cerrar=function(){if(tramo&&tramo.pts.length>1)L.polyline(tramo.pts,{color:tramo.rojo?'#EF4444':'#0EA5E9',weight:tramo.rojo?6:4,opacity:.9}).addTo(_vehMapa);tramo=null;};
   for(var i=1;i<rec.length;i++){
-    var a=rec[i-1],c=rec[i];if(c[0]-a[0]>1200)continue;
-    L.polyline([[a[2],a[3]],[c[2],c[3]]],{color:c[4]?'#EF4444':'#0EA5E9',weight:c[4]?5:4,opacity:.9}).addTo(_vehMapa);
+    var a=rec[i-1],c=rec[i];
+    if(esHueco[i]){cerrar();var g=esHueco[i];
+      L.polyline([[a[2],a[3]],[c[2],c[3]]],{color:'#94A3B8',weight:2.5,dashArray:'4 7',opacity:.95}).addTo(_vehMapa)
+        .bindPopup('<b>Sin senal GPS</b><br>'+hm(a[0])+' a '+hm(c[0])+' ('+Math.round(g.seg/60)+' min)<br>Distancia en linea recta: '+vehDist(g.m)+'<br><small>El GPS no reporto en este tramo; el camino real no se conoce y por eso no se pinta.</small>');
+      continue;}
+    var rojo=!!(a[4]&&c[4]);
+    if(!tramo||tramo.rojo!==rojo){cerrar();tramo={rojo:rojo,pts:[[a[2],a[3]]]};}
+    tramo.pts.push([c[2],c[3]]);
   }
+  cerrar();
   rec.forEach(function(p){lim.push([p[2],p[3]]);});
   if(rec.length){
     L.circleMarker([rec[0][2],rec[0][3]],{radius:7,color:'#fff',weight:2,fillColor:'#0A3D47',fillOpacity:1}).addTo(_vehMapa).bindPopup('Primer registro '+hm(rec[0][0]));
@@ -9016,6 +9075,198 @@ function vehPdfDia(){
     '<h2>Excesos de velocidad</h2>'+vehTablaPdf(['Hora','Velocidad','Lugar'],d.excesos.map(function(x){return [x.hora,x.vel+' km/h',sgE(x.lugar)];}))+
     '<h2>Frenadas y aceleraciones bruscas</h2>'+vehTablaPdf(['Hora','Tipo','Velocidad','Lugar'],d.bruscos.map(function(x){return [x.hora,x.tipo,x.vel+' km/h',sgE(x.lugar)];}));
   vehImprimir('Recorrido '+d.placa,vehFechaTxt(d.fecha),cuerpo);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  VEHICULOS: ANALISIS DEL VEHICULO (vista de dueno) Y REPORTE PDF
+//  Quien lo tuvo cada dia, como lo manejaron, cuanto y a que horas lo usaron.
+//  Las graficas son SVG propias: sirven igual en pantalla y en el PDF.
+// ═══════════════════════════════════════════════════════════════════════════
+var _vehVista='analisis',_vehAn=null,_vehAnCargando=false;
+var VC={tinta:'#0F172A',suave:'#64748B',grid:'#E2E8F0',teal:'#0F766E',rojo:'#DC2626',ambar:'#D97706',seq:['#CCFBF1','#99F6E4','#5EEAD4','#2DD4BF','#14B8A6','#0D9488','#0F766E','#115E59']};
+var VEH_DIAS=['Dom','Lun','Mar','Mie','Jue','Vie','Sab'];
+function vehN(n,d){d=d===undefined?1:d;var f=Math.pow(10,d);return (Math.round((+n||0)*f)/f).toLocaleString('es-CO');}
+function vehFCorta(f){var p=f.split('-'),m=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];return (+p[2])+' '+m[+p[1]-1];}
+
+// ── Graficas ────────────────────────────────────────────────────────────────
+// Barras verticales de una sola serie (dias en el eje x)
+function vgBarras(items,o){
+  o=o||{};var W=o.w||640,H=o.h||190,pl=38,pr=10,pt=16,pb=30,iw=W-pl-pr,ih=H-pt-pb;
+  var max=Math.max.apply(null,items.map(function(x){return x.v;}).concat([o.ref||0,0.0001]));
+  var paso=vgPaso(max),top=Math.ceil(max/paso)*paso||paso,n=items.length,bw=Math.max(3,Math.min(34,iw/n-3));
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="'+sgE(o.titulo||'')+'" style="max-width:'+W+'px;display:block">';
+  for(var g=0;g<=top+1e-9;g+=paso){var y=pt+ih-ih*g/top;s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="'+VC.grid+'" stroke-width="1"/><text x="'+(pl-6)+'" y="'+(y+3.5)+'" font-size="10" fill="'+VC.suave+'" text-anchor="end">'+vehN(g,paso<1?1:0)+'</text>';}
+  var cada=Math.ceil(n/12);
+  items.forEach(function(x,i){
+    var cx=pl+iw*(i+.5)/n,h=ih*x.v/top,y=pt+ih-h,col=x.color||o.color||VC.teal;
+    s+='<g><title>'+sgE(x.tip||(x.l+': '+vehN(x.v)+(o.unidad||'')))+'</title><rect x="'+(cx-iw/n/2)+'" y="'+pt+'" width="'+(iw/n)+'" height="'+ih+'" fill="transparent"/>';
+    if(x.v>0)s+='<path d="M'+(cx-bw/2)+','+(pt+ih)+' V'+(y+Math.min(4,h))+' q0,-'+Math.min(4,h)+' '+Math.min(4,h)+',-'+Math.min(4,h)+' H'+(cx+bw/2-Math.min(4,h))+' q'+Math.min(4,h)+',0 '+Math.min(4,h)+','+Math.min(4,h)+' V'+(pt+ih)+' Z" fill="'+col+'"/>';
+    if(o.etiquetas&&x.v>0&&n<=16)s+='<text x="'+cx+'" y="'+(y-4)+'" font-size="10" fill="'+VC.tinta+'" text-anchor="middle">'+vehN(x.v,o.dec===undefined?0:o.dec)+'</text>';
+    if(i%cada===0)s+='<text x="'+cx+'" y="'+(H-pb+14)+'" font-size="10" fill="'+VC.suave+'" text-anchor="middle">'+sgE(x.l)+'</text>';
+    s+='</g>';
+  });
+  if(o.ref){var yr=pt+ih-ih*o.ref/top;s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+yr+'" y2="'+yr+'" stroke="'+VC.rojo+'" stroke-width="1.5" stroke-dasharray="5 4"/><text x="'+(W-pr)+'" y="'+(yr-4)+'" font-size="10" fill="'+VC.rojo+'" text-anchor="end">'+sgE(o.refTxt||'')+'</text>';}
+  s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+(pt+ih)+'" y2="'+(pt+ih)+'" stroke="#94A3B8"/></svg>';
+  return s;
+}
+function vgPaso(max){var r=max/4,e=Math.pow(10,Math.floor(Math.log10(r||1))),m=r/e;return (m<=1?1:m<=2?2:m<=5?5:10)*e;}
+// Barras horizontales (categorias con nombre)
+function vgHBarras(items,o){
+  o=o||{};var W=o.w||640,fila=26,pl=o.pl||150,pr=o.pr||70,H=items.length*fila+8,iw=W-pl-pr;
+  var max=Math.max.apply(null,items.map(function(x){return x.v;}).concat([0.0001]));
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="'+sgE(o.titulo||'')+'" style="max-width:'+W+'px;display:block">';
+  items.forEach(function(x,i){
+    var y=4+i*fila,w=Math.max(x.v>0?3:0,iw*x.v/max);
+    s+='<g><title>'+sgE(x.tip||(x.l+': '+vehN(x.v)))+'</title><text x="'+(pl-8)+'" y="'+(y+15)+'" font-size="11" fill="'+VC.tinta+'" text-anchor="end">'+sgE(x.l)+'</text>'+
+      '<rect x="'+pl+'" y="'+(y+4)+'" width="'+w+'" height="15" rx="4" fill="'+(x.color||o.color||VC.teal)+'"/>'+
+      '<text x="'+(pl+w+6)+'" y="'+(y+15)+'" font-size="11" fill="'+VC.tinta+'" font-weight="600">'+sgE(x.txt!==undefined?x.txt:vehN(x.v))+'</text></g>';
+  });
+  return s+'</svg>';
+}
+// Mapa de calor: dia de la semana x hora (minutos en movimiento)
+function vgCalor(m,o){
+  o=o||{};var W=o.w||640,pl=34,pt=6,cw=(W-pl-6)/24,ch=19,H=pt+7*ch+22;
+  var max=0;m.forEach(function(r){r.forEach(function(v){if(v>max)max=v;});});
+  var orden=[1,2,3,4,5,6,0];
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="'+sgE(o.titulo||'')+'" style="max-width:'+W+'px;display:block">';
+  orden.forEach(function(d,fi){
+    var y=pt+fi*ch;s+='<text x="'+(pl-6)+'" y="'+(y+13)+'" font-size="10" fill="'+VC.suave+'" text-anchor="end">'+VEH_DIAS[d]+'</text>';
+    for(var h=0;h<24;h++){var v=m[d][h],k=v>0?Math.min(VC.seq.length-1,Math.floor(v/max*(VC.seq.length-1)+.5)):-1;
+      s+='<rect x="'+(pl+h*cw+1)+'" y="'+(y+1)+'" width="'+(cw-2)+'" height="'+(ch-2)+'" rx="3" fill="'+(k<0?'#F1F5F9':VC.seq[k])+'"><title>'+VEH_DIAS[d]+' '+h+':00 a '+(h+1)+':00 · '+v+' min en movimiento</title></rect>';}
+  });
+  for(var h2=0;h2<24;h2+=3)s+='<text x="'+(pl+h2*cw+cw/2)+'" y="'+(H-6)+'" font-size="10" fill="'+VC.suave+'" text-anchor="middle">'+h2+'h</text>';
+  return s+'</svg>';
+}
+// Indice de cuidado (semicirculo)
+function vgIndice(v){
+  var col=v>=80?'#047857':(v>=60?VC.ambar:VC.rojo),a=Math.PI*(1-v/100),x=90+70*Math.cos(a),y=88-70*Math.sin(a);
+  return '<svg viewBox="0 0 180 104" width="180" role="img" aria-label="Indice de cuidado '+v+' de 100"><path d="M20,88 A70,70 0 0 1 160,88" fill="none" stroke="#E2E8F0" stroke-width="14" stroke-linecap="round"/>'+
+    (v>0?'<path d="M20,88 A70,70 0 0 1 '+x.toFixed(1)+','+y.toFixed(1)+'" fill="none" stroke="'+col+'" stroke-width="14" stroke-linecap="round"/>':'')+
+    '<text x="90" y="80" font-size="30" font-weight="800" fill="'+VC.tinta+'" text-anchor="middle">'+v+'</text><text x="90" y="98" font-size="10" fill="'+VC.suave+'" text-anchor="middle">de 100</text></svg>';
+}
+// Barra apilada de certeza (quien lo tuvo)
+function vgCerteza(c){
+  var t=[['Confirmado',c.confirmado,'#115E59'],['Muy probable',c.probable,'#0D9488'],['Supuesto',c.supuesto,'#5EEAD4'],['Sin informacion',c.sinInfo,'#CBD5E1']],tot=t.reduce(function(s,x){return s+x[1];},0)||1,x=0;
+  var s='<svg viewBox="0 0 640 46" width="100%" style="max-width:640px;display:block" role="img" aria-label="Certeza sobre quien tuvo el carro">';
+  t.forEach(function(e){if(!e[1])return;var w=640*e[1]/tot;s+='<g><title>'+e[0]+': '+e[1]+' dias</title><rect x="'+(x+1)+'" y="2" width="'+Math.max(0,w-2)+'" height="18" rx="4" fill="'+e[2]+'"/></g>';x+=w;});
+  x=0;var lx=0;t.forEach(function(e){if(!e[1])return;s+='<rect x="'+lx+'" y="31" width="10" height="10" rx="2" fill="'+e[2]+'"/><text x="'+(lx+14)+'" y="40" font-size="11" fill="'+VC.tinta+'">'+e[0]+' '+e[1]+'</text>';lx+=150;});
+  return s+'</svg>';
+}
+
+// ── Datos derivados ─────────────────────────────────────────────────────────
+function vehAnHallazgos(a){
+  var t=a.totales,i=a.indicadores,h=[];
+  var pen=a.penalizaciones.slice().sort(function(x,y){return y.pts-x.pts;}).filter(function(x){return x.pts>=3;});
+  h.push({n:a.indice>=80?'bien':(a.indice>=60?'medio':'alto'),t:'Indice de cuidado '+a.indice+' de 100'+(pen.length?': lo que mas resta es '+pen.slice(0,2).map(function(x){return x.que.toLowerCase()+' ('+x.dato+')';}).join(' y ')+'.':'. El carro se esta manejando bien.')});
+  if(t.excesos){var m=a.momentos[0];h.push({n:i.excesos100>=10?'alto':'medio',t:t.excesos+' excesos de velocidad en '+vehN(t.km)+' km ('+i.excesos100+' por cada 100 km), '+t.minExceso+' min por encima del limite.'+(m?' El pico fue '+m.vel+' km/h el '+vehFCorta(m.fecha)+' a las '+m.hora+(m.quien?', con '+m.quien:'')+'.':'')});}
+  if(t.frenadas+t.aceleraciones)h.push({n:i.bruscos100>=8?'alto':'medio',t:t.frenadas+' frenadas y '+t.aceleraciones+' aceleraciones bruscas ('+i.bruscos100+' por cada 100 km). Es lo que mas desgasta frenos, llantas y suspension.'});
+  a.dias.forEach(function(d){if(d.alerta)h.push({n:'alto',t:vehFCorta(d.fecha)+': '+d.alerta});});
+  if(t.noLab)h.push({n:'alto',t:'Se uso '+t.noLab+(t.noLab===1?' dia no laboral':' dias no laborales')+' (domingo o festivo).'});
+  if(t.fueraMin>=10)h.push({n:'medio',t:t.fueraMin+' min de movimiento fuera del horario normal (5:00 a 19:00).'});
+  if(i.pctRalenti>=15)h.push({n:'medio',t:'El motor estuvo encendido con el carro quieto '+t.ralentiH+' h ('+i.pctRalenti+'% del tiempo encendido): gasta combustible sin avanzar.'});
+  var lej=a.personas.filter(function(p){return p.lejos;});if(lej.length)h.push({n:'medio',t:lej.map(function(p){return asNombre?asNombre(p.nombre):p.nombre;}).join(', ')+(lej.length===1?' declaro':' declararon')+' el carro en marcajes hechos lejos de donde estaba.'});
+  if(t.sinSenalMin>=10)h.push({n:'bajo',t:'El GPS perdio senal '+t.sinSenalMin+' min en total; en esos tramos no se calcula nada.'});
+  return h;
+}
+function vehNom(n){try{return asNombre(n);}catch(e){return n;}}
+
+// ── Vista en el panel ───────────────────────────────────────────────────────
+function vehPlacaAnalisis(){
+  if(_vehFiltro.placa)return _vehFiltro.placa;
+  var ps=(_veh&&_veh.placas)||[];if(!ps.length)return '';
+  return ps.slice().sort(function(a,b){return a.ultimo<b.ultimo?1:-1;})[0].placa;
+}
+async function vehCargarAnalisis(fresco){
+  var c=document.getElementById('vehCont');if(!c)return;
+  var placa=vehPlacaAnalisis();
+  if(!placa){vehPintar();return;}
+  _vehAnCargando=true;
+  c.innerHTML='<div class="btvac">Analizando '+sgE(placa)+' del '+vehFCorta(_vehFiltro.desde)+' al '+vehFCorta(_vehFiltro.hasta)+'... puede tardar unos segundos con rangos largos.</div>';
+  try{
+    var d=await pedirDatos(SCRIPT_URL+'?action=getVehiculoAnalisis&email='+encodeURIComponent(currentUser.email)+'&placa='+encodeURIComponent(placa)+'&desde='+_vehFiltro.desde+'&hasta='+_vehFiltro.hasta+(fresco?'&fresco=1':''),{intentos:1});
+    _vehAnCargando=false;
+    if(!d||d.status!=='ok'){_vehAn=null;c.innerHTML='<div class="btvac">'+sgE((d&&(d.message||d.msg))||'No pudimos armar el analisis.')+'</div>';return;}
+    _vehAn=d;vehPintarAnalisis();
+  }catch(e){_vehAnCargando=false;c.innerHTML='<div class="btvac">No pudimos armar el analisis. Revisa la conexion y toca Actualizar.</div>';}
+}
+function vehPintarAnalisis(){
+  var a=_vehAn,c=document.getElementById('vehCont');if(!a||!c)return;
+  var t=a.totales,i=a.indicadores;
+  var k=function(v,l,cls,sub){return '<div class="vehk '+(cls||'')+'"><b>'+v+'</b><small>'+l+'</small>'+(sub?'<em class="vehksub">'+sub+'</em>':'')+'</div>';};
+  var h='<div class="vanhead"><div class="vangauge">'+vgIndice(a.indice)+'<div><b>Indice de cuidado</b><small>100 es un carro manejado sin excesos, sin bruscos y sin uso fuera de horario</small></div></div>'+
+    '<div class="vanpen">'+a.penalizaciones.map(function(p){return '<div class="vanpenf"><span>'+sgE(p.que)+'<small>'+sgE(p.dato)+'</small></span><i><u style="width:'+Math.min(100,p.pts/30*100)+'%"></u></i><b>'+(p.pts?'-'+vehN(p.pts):'0')+'</b></div>';}).join('')+'</div></div>';
+  h+='<div class="vehks">'+k(t.dias,'Dias con recorrido','',vehFCorta(a.desde)+' a '+vehFCorta(a.hasta))+k(vehN(t.km)+' km','Kilometros','',vehN(i.kmDia)+' km por dia')+
+    k(vehN(t.horasMov)+' h','En movimiento','',vehN(i.horasDia)+' h por dia · '+i.velProm+' km/h promedio')+k(t.velMax+' km/h','Velocidad maxima',t.excesos?'mal':'bien')+
+    k(t.excesos,'Excesos de velocidad',t.excesos?'mal':'bien',i.excesos100+' por 100 km · '+t.minExceso+' min')+k(t.frenadas+t.aceleraciones,'Frenadas y aceleraciones bruscas',(t.frenadas+t.aceleraciones)?'reg':'bien',i.bruscos100+' por 100 km')+
+    k(vehN(t.ralentiH)+' h','Motor encendido quieto',i.pctRalenti>=15?'reg':'',i.pctRalenti+'% del tiempo encendido')+k(t.fueraMin+' min','Fuera de horario',t.fueraMin>=10?'reg':'bien',t.noLab+' dias no laborales')+'</div>';
+  var hall=vehAnHallazgos(a);
+  h+='<div class="vancard"><div class="vehsec">Lo que yo miraria como dueno</div><ul class="vehhall">'+hall.map(function(x){return '<li class="'+(x.n==='bien'?'bajo':x.n)+'">'+sgE(x.t)+'</li>';}).join('')+'</ul></div>';
+  // Quien lo tuvo
+  h+='<div class="vancard"><div class="vehsec">Quien tuvo el carro cada dia</div>'+vgCerteza(a.confianza)+
+    '<div class="vehnota" style="margin:6px 0 8px">Confirmado: lo declararon en su marcaje. Muy probable: marcaron junto al carro. Supuesto: nadie lo declaro y se deduce por quien suele usarlo, a que horas trabajo ese dia y si estaba junto al carro cuando salio.</div>'+
+    '<div class="vehtw"><table class="rpt vantab"><thead><tr><th>Dia</th><th>Km</th><th>Certeza</th><th>Quien</th><th>Por que</th></tr></thead><tbody>'+
+    a.dias.slice().reverse().map(function(d){
+      var cls={'Confirmado':'bien','Muy probable':'bien','Supuesto':'reg','Sin informacion':'mal'}[d.nivel]||'';
+      var q=d.tuvo.length?d.tuvo.map(function(x){return '<div class="vanq"><b>'+sgE(vehNom(x.nombre))+'</b> <span class="vehtag '+(x.como==='Declarado'?'bien':(x.como==='Supuesto'?'reg':''))+'">'+sgE(x.como+(x.confianza?' · confianza '+x.confianza.toLowerCase():''))+'</span></div>';}).join(''):'<span class="vehnota">Nadie</span>';
+      var pq=d.tuvo.map(function(x){return '<div class="vanq">'+sgE(x.detalle)+'</div>';}).join('')+(d.alerta?'<div class="vanalerta">'+sgE(d.alerta)+'</div>':'');
+      return '<tr><td><a href="#" onclick="vehAbrirDia(\''+sgE(a.placa)+'\',\''+d.fecha+'\');return false"><b>'+vehFechaTxt(d.fecha)+'</b></a>'+(d.noLab?'<br><span class="vehtag mal">No laboral</span>':'')+'</td><td>'+vehN(d.km)+'</td><td><span class="vehtag '+cls+'">'+d.nivel+'</span></td><td>'+q+'</td><td class="vanpq">'+pq+'</td></tr>';
+    }).join('')+'</tbody></table></div></div>';
+  // Graficas
+  var dias=a.dias,lab=function(d){return vehFCorta(d.fecha);};
+  h+='<div class="vangrid">'+
+    '<div class="vancard"><div class="vehsec">Kilometros por dia</div>'+vgBarras(dias.map(function(d){return {l:lab(d),v:d.km,tip:vehFechaTxt(d.fecha)+': '+vehN(d.km)+' km'};}),{unidad:' km',etiquetas:true,titulo:'Kilometros por dia'})+'</div>'+
+    '<div class="vancard"><div class="vehsec">Velocidad maxima por dia</div>'+vgBarras(dias.map(function(d){return {l:lab(d),v:d.velMax,color:d.excesos?VC.rojo:VC.teal,tip:vehFechaTxt(d.fecha)+': '+d.velMax+' km/h'};}),{unidad:' km/h',etiquetas:true,ref:70,refTxt:'Limite aprox. 70 km/h',titulo:'Velocidad maxima por dia'})+'</div>'+
+    '<div class="vancard"><div class="vehsec">Excesos de velocidad por dia</div>'+vgBarras(dias.map(function(d){return {l:lab(d),v:d.excesos,color:VC.rojo,tip:vehFechaTxt(d.fecha)+': '+d.excesos+' excesos, '+Math.round(d.excesoSeg/60)+' min por encima del limite'};}),{etiquetas:true,titulo:'Excesos por dia'})+'</div>'+
+    '<div class="vancard"><div class="vehsec">Frenadas y aceleraciones bruscas por dia</div>'+vgBarras(dias.map(function(d){return {l:lab(d),v:d.frenadas+d.aceleraciones,color:VC.ambar,tip:vehFechaTxt(d.fecha)+': '+d.frenadas+' frenadas y '+d.aceleraciones+' aceleraciones'};}),{etiquetas:true,titulo:'Bruscos por dia'})+'</div>'+
+    '<div class="vancard"><div class="vehsec">A que velocidad anda el carro</div>'+vgHBarras(a.velocidades.map(function(v,ix){return {l:v.rango,v:v.min,txt:vehN(v.min/60)+' h',color:ix>=3?VC.rojo:VC.teal};}),{pl:120,titulo:'Tiempo en movimiento por rango de velocidad'})+'<div class="vehnota">Horas en movimiento en cada rango. En rojo, por encima de 70 km/h.</div></div>'+
+    '<div class="vancard"><div class="vehsec">Cuando se usa (minutos en movimiento)</div>'+vgCalor(a.horas,{titulo:'Uso por dia de la semana y hora'})+'<div class="vehnota">Mas oscuro, mas minutos en movimiento a esa hora. Fuera de 5:00 a 19:00 se considera fuera de horario.</div></div>'+
+  '</div>';
+  // Por persona
+  if(a.personas.length){
+    var ps=a.personas.filter(function(p){return p.km>=5;});
+    h+='<div class="vancard"><div class="vehsec">Por persona: excesos por cada 100 km</div>'+
+      (ps.length?vgHBarras(ps.map(function(p){return {l:vehNom(p.nombre),v:p.excesos100||0,txt:(p.excesos100||0)+' por 100 km',color:VC.rojo};}),{pl:170,pr:100,titulo:'Excesos por cada 100 km por persona'}):'')+
+      '<div class="vehtw" style="margin-top:8px"><table class="rpt"><thead><tr><th>Persona</th><th>Dias</th><th>Solo</th><th>Supuestos</th><th>Km</th><th>Horas</th><th>Vel. max</th><th>Excesos / 100 km</th><th>Bruscos / 100 km</th><th>Novedades</th></tr></thead><tbody>'+
+      a.personas.map(function(p){var nv=[];if(p.lejos)nv.push(p.lejos+' marcaje'+(p.lejos===1?'':'s')+' lejos del carro');if(p.sinDeclarar)nv.push(p.sinDeclarar+' dia'+(p.sinDeclarar===1?'':'s')+' junto al carro sin declararlo');
+        return '<tr><td><b>'+sgE(vehNom(p.nombre))+'</b></td><td>'+p.dias+'</td><td>'+p.diasSolo+'</td><td>'+p.diasSupuestos+'</td><td>'+vehN(p.km)+'</td><td>'+vehN(p.horas)+'</td><td>'+p.velMax+'</td><td'+((p.excesos100||0)>=10?' class="vrojo"':'')+'>'+(p.excesos100===null?'Pocos km':p.excesos100)+'</td><td>'+(p.bruscos100===null?'Pocos km':p.bruscos100)+'</td><td>'+(nv.join(' · ')||'')+'</td></tr>';}).join('')+'</tbody></table></div>'+
+      '<div class="vehnota">Cuando van varios en el carro el recorrido cuenta para todos, porque el GPS no dice quien manejaba. Lo que mas diferencia a cada persona son los dias en que va sola ("Solo"). Los dias "supuestos" no estan confirmados.</div></div>';
+  }
+  if(a.momentos.length)h+='<div class="vancard"><div class="vehsec">Los momentos de mayor velocidad</div><div class="vehtw"><table class="rpt"><thead><tr><th>Dia</th><th>Hora</th><th>Velocidad</th><th>Donde</th><th>Quien tenia el carro</th><th></th></tr></thead><tbody>'+
+    a.momentos.map(function(m){return '<tr><td>'+vehFechaTxt(m.fecha)+'</td><td>'+m.hora+'</td><td class="vrojo">'+m.vel+' km/h</td><td>'+sgE(m.lugar)+'</td><td>'+sgE(m.quien||'Sin dato')+'</td><td><a href="https://maps.google.com/?q='+m.lat+','+m.lng+'" target="_blank" rel="noopener">Ver</a></td></tr>';}).join('')+'</tbody></table></div></div>';
+  h+='<div class="vehnota">'+(t.sobrepasosOnTrack?'OnTrack reporta '+t.sobrepasosOnTrack+' sobrepasos en el rango; el panel cuenta cada tramo continuo por encima del limite como un exceso. ':'')+'Los huecos de senal del GPS ('+t.sinSenalMin+' min) no se usan para ningun calculo. Analisis generado '+sgE(a.generado)+'.</div>';
+  c.innerHTML=h;
+}
+
+// ── Reporte PDF de alto nivel (mas graficas que texto) ──────────────────────
+function vehReporteAnalisis(){
+  var a=_vehAn;if(!a){showToast('Primero abre el analisis del vehiculo.');return;}
+  var t=a.totales,i=a.indicadores,hall=vehAnHallazgos(a).slice(0,6);
+  var k=function(v,l,s){return '<div class="k"><b>'+v+'</b><span>'+l+'</span>'+(s?'<em>'+s+'</em>':'')+'</div>';};
+  var dias=a.dias,lab=function(d){return vehFCorta(d.fecha);};
+  var pag1='<section><header><img src="'+((document.getElementById('amg-logo-b64')||{}).src||'')+'" onerror="this.remove()"><div><h1>Uso y cuidado del vehiculo '+sgE(a.placa)+(a.alias?' · '+sgE(a.alias):'')+'</h1><p>'+vehFechaTxt(a.desde)+' a '+vehFechaTxt(a.hasta)+' · '+t.dias+' dias con recorrido · generado '+sgE(a.generado)+'</p></div></header>'+
+    '<div class="top"><div class="g">'+vgIndice(a.indice)+'<b>Indice de cuidado</b></div><div class="pen">'+a.penalizaciones.map(function(p){return '<div><span>'+sgE(p.que)+'</span><i><u style="width:'+Math.min(100,p.pts/30*100)+'%"></u></i><b>'+(p.pts?'-'+vehN(p.pts):'0')+'</b></div>';}).join('')+'</div></div>'+
+    '<div class="ks">'+k(vehN(t.km)+' km','Recorrido',vehN(i.kmDia)+' por dia')+k(vehN(t.horasMov)+' h','En movimiento',vehN(i.horasDia)+' h por dia')+k(t.velMax+' km/h','Velocidad maxima')+k(t.excesos,'Excesos',i.excesos100+' por 100 km')+k(t.frenadas+t.aceleraciones,'Bruscos',i.bruscos100+' por 100 km')+k(vehN(t.ralentiH)+' h','Motor encendido quieto',i.pctRalenti+'%')+'</div>'+
+    '<h2>Lo principal</h2><ul>'+hall.map(function(x){return '<li class="'+x.n+'">'+sgE(x.t)+'</li>';}).join('')+'</ul></section>';
+  var pag2='<section><h2>Uso y velocidad</h2><div class="dos"><div><h3>Kilometros por dia</h3>'+vgBarras(dias.map(function(d){return {l:lab(d),v:d.km};}),{w:330,h:170,etiquetas:dias.length<=10})+'</div>'+
+    '<div><h3>Velocidad maxima por dia</h3>'+vgBarras(dias.map(function(d){return {l:lab(d),v:d.velMax,color:d.excesos?VC.rojo:VC.teal};}),{w:330,h:170,ref:70,refTxt:'70 km/h',etiquetas:dias.length<=10})+'</div>'+
+    '<div><h3>Excesos por dia</h3>'+vgBarras(dias.map(function(d){return {l:lab(d),v:d.excesos,color:VC.rojo};}),{w:330,h:170,etiquetas:dias.length<=10})+'</div>'+
+    '<div><h3>Frenadas y aceleraciones bruscas por dia</h3>'+vgBarras(dias.map(function(d){return {l:lab(d),v:d.frenadas+d.aceleraciones,color:VC.ambar};}),{w:330,h:170,etiquetas:dias.length<=10})+'</div></div>'+
+    '<div class="dos"><div><h3>Horas por rango de velocidad</h3>'+vgHBarras(a.velocidades.map(function(v,ix){return {l:v.rango,v:v.min,txt:vehN(v.min/60)+' h',color:ix>=3?VC.rojo:VC.teal};}),{w:330,pl:105})+'</div>'+
+    '<div><h3>Cuando se usa</h3>'+vgCalor(a.horas,{w:330})+'</div></div></section>';
+  var pag3='<section><h2>Quien tuvo el carro</h2>'+vgCerteza(a.confianza)+
+    '<table><tr><th>Dia</th><th>Km</th><th>Certeza</th><th>Quien</th></tr>'+a.dias.map(function(d){return '<tr><td>'+vehFechaTxt(d.fecha)+'</td><td>'+vehN(d.km)+'</td><td>'+d.nivel+'</td><td>'+(d.tuvo.map(function(x){return sgE(vehNom(x.nombre))+' <small>('+x.como.toLowerCase()+(x.confianza?', '+x.confianza.toLowerCase():'')+')</small>';}).join(', ')||'Nadie')+(d.alerta?'<div class="al">'+sgE(d.alerta)+'</div>':'')+'</td></tr>';}).join('')+'</table>'+
+    (a.personas.filter(function(p){return p.km>=5;}).length?'<h3>Excesos por cada 100 km por persona</h3>'+vgHBarras(a.personas.filter(function(p){return p.km>=5;}).map(function(p){return {l:vehNom(p.nombre),v:p.excesos100||0,txt:(p.excesos100||0)+' · '+vehN(p.km)+' km en '+p.dias+' dias',color:VC.rojo};}),{w:680,pl:170,pr:200}):'')+
+    '<p class="n">Cuando van varios en el carro el recorrido cuenta para todos. Supuesto: nadie lo declaro y se deduce por historial, horario y cercania al carro. Indice de cuidado: parte de 100 y resta por excesos, tiempo sobre el limite, bruscos, motor encendido quieto y uso fuera de horario.</p></section>';
+  var css='@page{size:A4;margin:14mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}body{font-family:Inter,Arial,sans-serif;color:#0F172A;margin:0}section{page-break-after:always}section:last-child{page-break-after:auto}'+
+    'header{display:flex;gap:14px;align-items:center;border-bottom:3px solid #0A3D47;padding-bottom:10px;margin-bottom:14px}header img{height:42px}h1{font-size:20px;color:#0A3D47;margin:0}header p{margin:3px 0 0;font-size:11.5px;color:#64748B}'+
+    'h2{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:#0A3D47;margin:16px 0 8px;page-break-after:avoid;break-after:avoid}h3{font-size:11.5px;color:#334155;margin:6px 0 4px;page-break-after:avoid;break-after:avoid}'+
+    '.top{display:flex;gap:20px;align-items:center;break-inside:avoid}.g{text-align:center}.g b{display:block;font-size:12px;color:#0A3D47}.pen{flex:1}.pen div{display:grid;grid-template-columns:200px 1fr 40px;gap:8px;align-items:center;font-size:11px;margin:5px 0}.pen i{height:8px;background:#F1F5F9;border-radius:4px;overflow:hidden}.pen u{display:block;height:100%;background:#DC2626}.pen b{text-align:right}'+
+    '.ks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.k{border:1px solid #E2E8F0;border-radius:10px;padding:9px 11px;break-inside:avoid}.k b{display:block;font-size:18px;color:#0A3D47}.k span{display:block;font-size:10px;text-transform:uppercase;color:#64748B;font-weight:700}.k em{font-style:normal;font-size:10.5px;color:#475569}'+
+    'ul{padding-left:0;list-style:none;margin:0}li{font-size:12px;padding:8px 10px;margin:5px 0;border-left:4px solid #94A3B8;background:#F8FAFC;border-radius:6px;break-inside:avoid}li.alto{border-color:#DC2626;background:#FEF2F2}li.medio{border-color:#D97706;background:#FFFBEB}li.bien{border-color:#047857;background:#ECFDF5}'+
+    '.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}.dos>div{break-inside:avoid}table{width:100%;border-collapse:collapse;font-size:10.5px;margin:6px 0}th{background:#0A3D47;color:#fff;text-align:left;padding:5px 6px}td{border-bottom:1px solid #E2E8F0;padding:5px 6px;vertical-align:top}tr{break-inside:avoid}.al{color:#B91C1C;font-weight:600;margin-top:3px}.n{font-size:10px;color:#64748B;margin-top:10px}';
+  var w=window.open('','_blank');if(!w){showToast('Permite las ventanas emergentes para descargar el PDF.');return;}
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="author" content="Hector Solorzano"><title>Uso y cuidado '+sgE(a.placa)+' '+a.desde+' a '+a.hasta+'</title><style>'+css+'</style></head><body>'+pag1+pag2+pag3+'<script>setTimeout(function(){window.print();},400);<\/script></body></html>');
+  w.document.close();
 }
 
 
@@ -9352,6 +9603,13 @@ async function asisResponderMas(t){
     fin(sinM.length?('<b>'+sinM.length+'</b> '+(sinM.length===1?'persona no tiene':'personas no tienen')+' marcas '+sgE(d2.etiqueta)+':'+asisListaP(sinM,function(p){var nv=p.novedades.filter(function(n){return n.estado!=='Rechazado';});return nv.length?nv.map(function(n){return n.tipo;}).join(', '):'sin permiso ni vacaciones registrados';})):'Todas las personas a tu cargo tienen marcas '+sgE(d2.etiqueta)+'.');
     return true;
   }
+  // 6b. Quien no ha marcado HOY, con criterio: separa a quien ya debia entrar de quien aun no le toca,
+  //     no confunde un turno de anoche con una falta y dice que hacer con cada grupo
+  if(!per&&!pers.length&&!/\b(ayer|semana)\b/.test(q)&&asisIntent(q)==='sin'){
+    var dS=await asisCargar(),aS=dS&&dS.asistenciaHoy;
+    if(!aS){fin('La asistencia de hoy no esta disponible en este momento. Intenta de nuevo en un minuto.');return true;}
+    var rS=asisSinHoy(aS,dS);fin(rS.html,rS.bt);return true;
+  }
   // 7. Resumen de una persona con criterio
   var pideResumen=/(como va|como le va|como esta|resumen|desempeno|que tal|analisis|como vamos con|cuantas horas|horas de|novedades de|que ha hecho)/.test(q)||(per&&pers.length===1);
   if(pers.length===1&&(pideResumen||met)){
@@ -9414,6 +9672,50 @@ function asisPersonasVarias(q){
 function asisNombreSuelto(q){
   var comunes='como va le esta resumen desempeno que tal analisis vamos con cuantas horas de novedades ha hecho el la los las del este esta mes semana hoy ayer pasado ultimos dias equipo todos todo general personal gente grupo mi mis nuestro nuestra area empresa por favor y a en para sobre balance panorama prioridades debo revisar enfocarme tengo pendiente pendientes'.split(' ');
   return q.split(/\s+/).some(function(w){return w.length>=3&&comunes.indexOf(w)<0&&!/^\d+$/.test(w);});
+}
+
+// Respuesta de "quien no ha marcado hoy"
+function asisSinHoy(a,d){
+  var ahora=new Date(),minAhora=ahora.getHours()*60+ahora.getMinutes();
+  var aMin=function(h){var m=String(h||'').match(/^(\d{1,2}):(\d{2})/);return m?(+m[1])*60+(+m[2]):null;};
+  var ps=a.personas||[],nombre=function(p){return sgE(asNombre(p.nombre));};
+  // Turnos que vienen de anoche: entrada de ayer en la tarde o noche, aun sin salida
+  var deAnoche={};(d.jornadasAbiertas||[]).forEach(function(j){if(j.falta==='Salida'&&j.diasAbierta===1&&aMin(j.horaEntrada)>=13*60)deAnoche[j.correo]=j.horaEntrada;});
+  var sin=ps.filter(function(p){return p.estado==='sin_marcar';});
+  var noVino=[],atrasado=[],anoche=[],aunNo=[],sinHor=[],descanso=[];
+  sin.forEach(function(p){
+    if(p.descansoOFestivo){descanso.push(p);return;}
+    if(deAnoche[p.correo]){p._anoche=deAnoche[p.correo];anoche.push(p);return;}
+    if(!p.entradaProg){sinHor.push(p);return;}
+    if(p.aunNoEntra){aunNo.push(p);return;}
+    var fin=aMin(p.salidaProg);
+    if(fin!==null&&fin>aMin(p.entradaProg)&&minAhora>=fin)noVino.push(p);else atrasado.push(p);
+  });
+  var conNov=ps.filter(function(p){return p.estado==='novedad';}),marcaron=ps.filter(function(p){return p.estado==='marco';});
+  var debian=marcaron.length+noVino.length+atrasado.length;
+  var porRet=function(x,y){return (y.minRetraso||0)-(x.minRetraso||0);};
+  atrasado.sort(porRet);noVino.sort(function(x,y){return String(x.nombre).localeCompare(String(y.nombre));});
+  var li=function(arr,fn,max){max=max||8;return '<ul class="asul">'+arr.slice(0,max).map(function(p){return '<li><a href="#" onclick="menuPersona(\''+sgE(p.correo)+'\',event);return false">'+nombre(p)+'</a> <span>'+fn(p)+'</span></li>';}).join('')+'</ul>'+(arr.length>max?'<div class="asnota" style="margin-top:2px">y '+(arr.length-max)+' mas en la asistencia de hoy.</div>':'');};
+  var h='',faltan=noVino.length+atrasado.length;
+  if(!faltan)h+='<b>Nadie esta en falta a esta hora.</b> ';
+  else h+='<b>'+asisN(faltan,'persona debia','personas debian')+' haber entrado y no '+(faltan===1?'ha':'han')+' marcado.</b> ';
+  h+='<span style="color:#64748B">'+marcaron.length+' de '+debian+' con turno a esta hora ya marcaron · corte '+sgE(a.hora||'')+'</span>';
+  if(noVino.length)h+='<div style="margin-top:8px;font-weight:700;color:#B91C1C">No vinieron (su turno ya termino)</div>'+li(noVino,function(p){return 'turno '+sgE(p.entradaProg)+' a '+sgE(p.salidaProg)+(p.noMarcoAyer?' · tampoco marco ayer':'');});
+  if(atrasado.length)h+='<div style="margin-top:8px;font-weight:700;color:#B45309">En turno y sin marcar</div>'+li(atrasado,function(p){return 'entraba '+sgE(p.entradaProg)+' · '+asDur(p.minRetraso||0)+' de retraso'+(p.noMarcoAyer?' · tampoco marco ayer':'');});
+  var otros=[];
+  if(anoche.length)otros.push(asisN(anoche.length,'persona sigue','personas siguen')+' en el turno de anoche ('+(anoche.length===1?'entro ayer y aun no marca salida':'entraron ayer y aun no marcan salida')+'): '+anoche.slice(0,4).map(function(p){return nombre(p)+' desde las '+sgE(p._anoche);}).join(', ')+(anoche.length>4?' y '+(anoche.length-4)+' mas':'')+'.');
+  if(aunNo.length)otros.push(asisN(aunNo.length,'persona aun no','personas aun no')+' entra'+(aunNo.length===1?'':'n')+': '+aunNo.slice(0,4).map(function(p){return nombre(p)+' a las '+sgE(p.entradaProg);}).join(', ')+(aunNo.length>4?' y '+(aunNo.length-4)+' mas':'')+'.');
+  if(conNov.length)otros.push(asisN(conNov.length,'persona tiene','personas tienen')+' permiso, vacaciones o incapacidad hoy, no cuentan como falta.');
+  if(descanso.length)otros.push(asisN(descanso.length,'persona descansa','personas descansan')+' hoy segun su horario.');
+  if(sinHor.length)otros.push('<b>'+asisN(sinHor.length,'persona no tiene','personas no tienen')+' horario cargado para hoy</b>, asi que no puedo decir si debian venir: '+sinHor.slice(0,5).map(nombre).join(', ')+(sinHor.length>5?' y '+(sinHor.length-5)+' mas':'')+'. Cargar su horario mejora esta respuesta.');
+  if(otros.length)h+='<div style="margin-top:8px;font-weight:700">Para que no se confundan con faltas</div><ul class="asul asobs">'+otros.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul>';
+  var dos=noVino.concat(atrasado).filter(function(p){return p.noMarcoAyer;});
+  if(dos.length)h+='<div class="asnota">Lo que yo revisaria primero: '+dos.slice(0,3).map(nombre).join(', ')+(dos.length>1?' llevan':' lleva')+' dos dias seguidos sin marcar y sin novedad registrada. Vale la pena llamar'+(dos.length>1?'los':'lo')+' antes de que se vuelva una ausencia sin soporte.</div>';
+  else if(atrasado.length)h+='<div class="asnota">Puedes enviar'+(atrasado.length===1?'le':'les')+' un recordatorio por correo. Si no vino'+(atrasado.length===1?'':'eron')+', pide el soporte para que quede registrada la novedad.</div>';
+  var bt=[['Ver asistencia de hoy','asisIrAsistencia(\'sin\')']];
+  if(atrasado.length)bt.push(['Enviar recordatorio','asisRecordar()']);
+  if(sinHor.length)bt.push(['Cargar horarios','asisIr(\'#tabSeguimiento\')']);
+  return {html:h,bt:bt};
 }
 
 
