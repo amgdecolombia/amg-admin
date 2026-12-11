@@ -818,6 +818,7 @@ input:focus,select:focus,textarea:focus{
 .vanchips>span{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#64748B;margin-right:2px}
 .vanchips button{border:1.5px solid #E2E8F0;background:#fff;border-radius:12px;padding:7px 12px;font-family:inherit;font-size:12.5px;color:#0F172A;cursor:pointer;text-align:left}
 .vanchips button small{display:block;font-size:10.5px;color:#64748B}.vanchips button.on{background:#0A3D47;border-color:#0A3D47;color:#fff}.vanchips button.on small{color:#CCFBF1}
+.vehtag.osc{background:#0A3D47;color:#fff}
 
 #eqBody{display:flex;flex-direction:column;gap:12px}
 .eqhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.62);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.85)}
@@ -1295,7 +1296,7 @@ function fetchConTiempo(url, ms){
 var BUILD_VERSION='2026.09.16';
 
 
-var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw71pB4eN3YAeJxKMnIYGBvJ87jqneT0t1erRpjG8kjjdXmecfg6fRrxa96LX9dvMAM/exec';
+var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx9vEp3HRFOg6bCVe0p6dAie39_6oO53OsXcgpRE7fYFTaDbPkHO-NHVq8OaNrV7YLo/exec';
 var currentUser=null,allPending=[],allHistory=[],charts={},calEvents=[];
 var calYear=new Date().getFullYear(),calMonth=new Date().getMonth();
 
@@ -9289,7 +9290,7 @@ function vehPintarAnalisis(){
     '<div class="vehtw"><table class="rpt vantab"><thead><tr><th>Dia</th><th>Km</th><th>Certeza</th><th>Quien</th><th>Por que</th></tr></thead><tbody>'+
     a.dias.slice().reverse().map(function(d){
       var cls={'Confirmado':'bien','Muy probable':'bien','Supuesto':'reg','Sin informacion':'mal'}[d.nivel]||'';
-      var q=d.tuvo.length?d.tuvo.map(function(x){return '<div class="vanq"><b>'+sgE(vehNom(x.nombre))+'</b> <span class="vehtag '+(x.como==='Declarado'?'bien':(x.como==='Supuesto'?'reg':''))+'">'+sgE(x.como+(x.confianza?' · confianza '+x.confianza.toLowerCase():''))+'</span></div>';}).join(''):'<span class="vehnota">Nadie</span>';
+      var q=d.tuvo.length?d.tuvo.map(function(x){return '<div class="vanq"><b>'+sgE(vehNom(x.nombre))+'</b> <span class="vehtag '+(x.como==='Declarado'?'bien':(x.como==='Supuesto'?'reg':''))+'">'+sgE(x.como+(x.confianza?' · confianza '+x.confianza.toLowerCase():''))+'</span>'+(x.rol==='Conductor'?' <span class="vehtag osc">Manejando</span>':(x.rol==='Acompanante'?' <span class="vehtag">Acompanante</span>':''))+'</div>';}).join(''):'<span class="vehnota">Nadie</span>';
       var pq=d.tuvo.map(function(x){return '<div class="vanq">'+sgE(x.detalle)+'</div>';}).join('')+(d.alerta?'<div class="vanalerta">'+sgE(d.alerta)+'</div>':'');
       return '<tr><td><a href="#" onclick="vehAbrirDia(\''+sgE(a.placa)+'\',\''+d.fecha+'\');return false"><b>'+vehFechaTxt(d.fecha)+'</b></a>'+(d.noLab?'<br><span class="vehtag mal">No laboral</span>':'')+'</td><td>'+vehN(d.km)+'</td><td><span class="vehtag '+cls+'">'+d.nivel+'</span></td><td>'+q+'</td><td class="vanpq">'+pq+'</td></tr>';
     }).join('')+'</tbody></table></div></div>';
@@ -9328,7 +9329,7 @@ function vehReporteAnalisis(){
     '<div><h3>Cuando se usa</h3>'+vgCalor(a.horas,{w:330})+'</div></div></section>';
   var pag3='<section><h2>Quien tuvo el carro</h2>'+vgCerteza(a.confianza)+
     '<table><tr><th>Dia</th><th>Km</th><th>Certeza</th><th>Quien</th></tr>'+a.dias.map(function(d){return '<tr><td>'+vehFechaTxt(d.fecha)+'</td><td>'+vehN(d.km)+'</td><td>'+d.nivel+'</td><td>'+(d.tuvo.map(function(x){return sgE(vehNom(x.nombre))+' <small>('+x.como.toLowerCase()+(x.confianza?', '+x.confianza.toLowerCase():'')+')</small>';}).join(', ')||'Nadie')+(d.alerta?'<div class="al">'+sgE(d.alerta)+'</div>':'')+'</td></tr>';}).join('')+'</table>'+
-    vehRankPdf(a)+'<p class="n">Cuando van varios en el carro el recorrido cuenta para todos. Supuesto: nadie lo declaro y se deduce por historial, horario y cercania al carro. Indice de cuidado: parte de 100 y resta por excesos, tiempo sobre el limite, bruscos, motor encendido quieto y uso fuera de horario.</p></section>';
+    vehRankPdf(a)+'<p class="n">Si alguien marco que iba manejando, el recorrido de ese tramo es solo suyo; si no, se reparte entre quienes iban. Supuesto: nadie lo declaro y se deduce por historial, horario y cercania al carro. Indice de cuidado: parte de 100 y resta por excesos, tiempo sobre el limite, bruscos, motor encendido quieto y uso fuera de horario.</p></section>';
   var css='@page{size:A4;margin:14mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}body{font-family:Inter,Arial,sans-serif;color:#0F172A;margin:0}section{page-break-after:always}section:last-child{page-break-after:auto}'+
     'header{display:flex;gap:14px;align-items:center;border-bottom:3px solid #0A3D47;padding-bottom:10px;margin-bottom:14px}header img{height:42px}h1{font-size:20px;color:#0A3D47;margin:0}header p{margin:3px 0 0;font-size:11.5px;color:#64748B}'+
     'h2{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:#0A3D47;margin:16px 0 8px;page-break-after:avoid;break-after:avoid}h3{font-size:11.5px;color:#334155;margin:6px 0 4px;page-break-after:avoid;break-after:avoid}'+
@@ -9379,7 +9380,7 @@ function vehRankingHtml(a){
     gen.map(function(q){var x=q.x,pj=x.d.puntaje;
       return '<tr><td><span class="vanpos p'+Math.min(q.n,4)+'">'+q.n+'</span></td><td><b>'+sgE(x.nombre)+'</b></td><td><b style="color:'+(pj>=80?'#047857':(pj>=60?'#B45309':'#B91C1C'))+'">'+pj+'</b></td>'+
         VEH_RANK.map(function(r){var n=posDe[r.k][x.correo];return '<td><b>'+(n==='–'?'–':'#'+n)+'</b> <span class="vanv">'+vehN(x.d[r.k]||0,r.d)+'</span></td>';}).join('')+
-        '<td class="vanv">'+x.p.dias+(x.p.dias===1?' dia':' dias')+(x.p.diasSupuestos&&_vehRankModo==='todo'?' ('+x.p.diasSupuestos+' sup.)':'')+' · '+x.d.pctSolo+'% solo</td></tr>';}).join('')+'</tbody></table></div>';
+        '<td class="vanv">'+x.p.dias+(x.p.dias===1?' dia':' dias')+(x.p.diasConductor?' · '+x.p.diasConductor+' manejando':'')+(x.p.diasSupuestos&&_vehRankModo==='todo'?' ('+x.p.diasSupuestos+' sup.)':'')+' · '+x.d.pctSolo+'% solo</td></tr>';}).join('')+'</tbody></table></div>';
   // Un ranking por variable
   h+='<div class="vanrks">'+VEH_RANK.map(function(r){
     var pos=vehPosiciones(L,r.k,false);
@@ -9390,7 +9391,7 @@ function vehRankingHtml(a){
   var fuera=a.personas.filter(function(p){return !(_vehRankModo==='conf'?p.conf:p.todo).rankeable;});
   var notas=['Base de comparacion: '+(_vehRankModo==='conf'?'solo dias en que declararon el carro o marcaron junto a el.':'incluye dias en que se supone quien tenia el carro.'),
     'Solo entra quien lleva 20 km o mas. Las variables se miden por cada 100 km para comparar justo a quien anda mucho con quien anda poco.',
-    'Cuando van varios en el carro, ese tramo se reparte en partes iguales entre ellos porque el GPS no dice quien manejaba; la columna "% solo" muestra cuanto de lo suyo lo hizo sin nadie mas.'];
+    'Cuando alguien marca que iba manejando, todo lo de ese tramo se le asigna solo a el. Si nadie lo marco y van varios, se reparte en partes iguales; la columna "% solo" muestra cuanto de lo suyo quedo asignado solo a el.'];
   if(fuera.length)notas.push('Fuera del ranking por tener menos de 20 km: '+fuera.map(function(p){return sgE(vehNom(p.nombre));}).join(', ')+'.');
   h+='<div class="vehnota" style="margin-top:8px">'+notas.join('<br>')+'</div>';
   return h;
