@@ -1363,7 +1363,7 @@ function fetchConTiempo(url, ms){
 var BUILD_VERSION='2026.09.16';
 
 
-var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxot9TOLu1VfQjAIRZ_UldTVMYaYA4YK3Tu0MFweogtn1EIL3IAkcRtf8V9Hc7UvQ/exec';
+var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbywXzM3g4V9RyZF5hGA3Yw6GcDQ6k9wk9msP8vkyoy4Y9Moqeaotgso5JfOoplapXUA/exec';
 var currentUser=null,allPending=[],allHistory=[],charts={},calEvents=[];
 var calYear=new Date().getFullYear(),calMonth=new Date().getMonth();
 
@@ -3357,8 +3357,10 @@ async function abrirHorarios(){
         '<select id="horAlcance" onchange="cambioAlcanceHorario()" style="padding:8px 11px;border:1.5px solid #E5E7EB;border-radius:9px;font-family:inherit;font-size:12px;outline:none;background:white">'+
           '<option value="base">Horario habitual (todas las semanas)</option>'+
           '<option value="semana">Solo una semana especifica</option>'+
+          '<option value="rango">Un rango de fechas</option>'+
         '</select>'+
         '<input id="horSemana" type="date" style="display:none;padding:7px 10px;border:1.5px solid #E5E7EB;border-radius:9px;font-family:inherit;font-size:12px;outline:none">'+
+        '<span id="horRango" style="display:none;align-items:center;gap:6px;font-size:12px;color:#374151">Desde <input id="horDesde" type="date" style="padding:7px 10px;border:1.5px solid #E5E7EB;border-radius:9px;font-family:inherit;font-size:12px;outline:none"> hasta <input id="horHasta" type="date" style="padding:7px 10px;border:1.5px solid #E5E7EB;border-radius:9px;font-family:inherit;font-size:12px;outline:none"></span>'+
         '<span id="horSemanaTxt" style="font-size:11px;color:#6B7280"></span>'+
       '</div>'+
       '<div id="horGrid" style="display:grid;gap:8px"></div>'+
@@ -3426,7 +3428,7 @@ function cargarHorarioEmp(){
   for(var i=0;i<7;i++){limpiarDia(i);}
   if(!em||!_horData)return;
   var alcSel=(document.getElementById('horAlcance')||{}).value||'base';
-  var semSel=(alcSel==='semana')?lunesDe((document.getElementById('horSemana')||{}).value||''):'';
+  var semSel=(alcSel==='semana')?lunesDe((document.getElementById('horSemana')||{}).value||''):(alcSel==='rango'?lunesDe((document.getElementById('horDesde')||{}).value||''):'');
   var h=(_horData.horarios||[]).filter(function(x){
     return x.email===em && (safeSem(x.semana)===semSel);
   })[0];
@@ -3449,11 +3451,16 @@ async function guardarHorario(){
     vals.push(document.getElementById('horS'+i).value||'');
   }
   var nom=sel.options[sel.selectedIndex].text.split(' (')[0];
+  var alcG=(document.getElementById('horAlcance')||{}).value||'base',rgD='',rgH='';
+  if(alcG==='rango'){rgD=(document.getElementById('horDesde')||{}).value||'';rgH=(document.getElementById('horHasta')||{}).value||'';
+    if(!rgD||!rgH){msg.textContent='Elige la fecha inicial y la fecha final del rango.';msg.style.background='#FEF2F2';msg.style.color='#991B1B';msg.style.display='block';return;}
+    if(rgH<rgD){msg.textContent='La fecha final no puede ser anterior a la inicial.';msg.style.background='#FEF2F2';msg.style.color='#991B1B';msg.style.display='block';return;}}
   msg.textContent='Guardando...';msg.style.background='#F8FAFC';msg.style.color='#374151';msg.style.display='block';
   try{
     var d = await pedirDatos(SCRIPT_URL+'?action=saveHorario&email='+encodeURIComponent(currentUser.email)+
       '&empEmail='+encodeURIComponent(em)+'&empNombre='+encodeURIComponent(nom)+
       '&horas='+encodeURIComponent(vals.join('|'))+
+      (alcG==='rango'?'&desde='+rgD+'&hasta='+rgH:'')+
       '&semana='+encodeURIComponent(((document.getElementById('horAlcance')||{}).value==='semana')?lunesDe((document.getElementById('horSemana')||{}).value||''):'')+
       '&t='+Date.now());
     msg.textContent=d.status==='ok'?d.msg:'Error: '+(d.msg||'');
@@ -4412,6 +4419,15 @@ function cambioAlcanceHorario(){
   var inp=document.getElementById('horSemana');
   var txt=document.getElementById('horSemanaTxt');
   if(!inp)return;
+  var rg=document.getElementById('horRango');if(rg)rg.style.display=alc==='rango'?'inline-flex':'none';
+  if(alc==='rango'){
+    inp.style.display='none';
+    var de=document.getElementById('horDesde'),ha=document.getElementById('horHasta');
+    if(de&&!de.value){var h0=new Date();de.value=h0.getFullYear()+'-'+('0'+(h0.getMonth()+1)).slice(-2)+'-'+('0'+h0.getDate()).slice(-2);}
+    var upd=function(){if(!txt)return;txt.textContent=(de.value&&ha.value)?'Se aplica solo a los dias entre esas fechas. Los demas dias conservan su horario.':'Elige la fecha final.';};
+    if(de)de.onchange=function(){upd();cargarHorarioEmp();};if(ha)ha.onchange=upd;upd();
+    cargarHorarioEmp();return;
+  }
   if(alc==='semana'){
     inp.style.display='inline-block';
     if(!inp.value){
@@ -7570,6 +7586,7 @@ function renderAlertas(){
       (a.correoDueno?'<button class="pvchip" onclick="event.stopPropagation();abrirPersona(\''+xEsc(a.correoDueno)+'\')">Ficha de '+xEsc((a.nombreDueno||'').split(' ')[0])+'</button>':'')+'</div></div>'+
       '<div>'+(a.tieneFoto?'<div id="alFoto_'+a.id+'" class="alfoto"><button class="pvchip on" onclick="event.stopPropagation();verFotoAlerta(\''+a.id+'\')">Ver foto de verificacion</button></div>':'')+
       '<div class="pvct" style="margin-top:4px">Marcajes de ese dia</div>'+(a.contexto&&a.contexto.length?'<table class="pvt"><thead><tr><th>Hora</th><th>Persona</th><th>Marcaje</th><th>Lugar</th></tr></thead><tbody>'+a.contexto.map(function(c){return '<tr'+(Math.abs(c.ts-a.ts)<90000&&c.correo===a.correoMarcado?' style="background:#FEF2F2"':'')+'><td>'+c.hora+'</td><td><b>'+xEsc(c.persona)+'</b></td><td>'+xEsc(c.tipo.split(' ')[0])+'</td><td>'+(c.clase==='en_zona'?xEsc(c.lugar):'<b style="color:#991B1B">'+xEsc(c.lugar)+'</b>')+(c.mapa?' <a href="'+xEsc(c.mapa)+'" target="_blank">Mapa</a>':'')+'</td></tr>';}).join('')+'</tbody></table>':'<div class="pvempty">Sin otros marcajes ese dia.</div>')+'</div></div>'+
+      (a.vistoSup&&a.estado==='Nueva'?'<div class="pvempty" style="margin-top:8px;background:#EFF6FF;color:#1E40AF;border-radius:8px;padding:6px 10px">Vista por '+xEsc(a.vistoSup)+'. Sigue pendiente de tu revision.</div>':'')+
       (a.estado==='Nueva'?'<div class="alrev"><textarea id="alNota_'+a.id+'" placeholder="Que se hizo con este caso (opcional)" onclick="event.stopPropagation()"></textarea>'+(puedeFalsa()?'<label class="alfal" onclick="event.stopPropagation()" title="El marcaje deja de contar como alerta en los reportes"><input type="checkbox" id="alFalsa_'+a.id+'"'+((/distinto al suyo/i.test(a.tipoAlerta||'')&&!a.correoDueno)||(a.categoria==='Ubicacion'&&a.lat&&!/vigilada/i.test(a.tipoAlerta||''))?' onchange="var p=document.getElementById(\'alPrinW_'+a.id+'\');if(p){p.style.display=this.checked?\'flex\':\'none\';if(!this.checked)p.querySelector(\'input\').checked=false;}"':'')+'> Falsa alarma</label>'+
   (a.categoria==='Ubicacion'&&a.lat&&!/vigilada/i.test(a.tipoAlerta||'')?'<label class="alfal alprin" id="alPrinW_'+a.id+'" style="display:none" onclick="event.stopPropagation()" title="Crea una zona de 250 m solo para esta persona"><input type="checkbox" id="alLugar_'+a.id+'"> Autorizar este lugar solo para '+xEsc((a.nombreMarcado||'').split(' ')[0])+' <small>(sus marcas aqui ya no generan alerta)</small></label>':'')+
   (/distinto al suyo/i.test(a.tipoAlerta||'')&&!a.correoDueno?'<label class="alfal alprin" id="alPrinW_'+a.id+'" style="display:none" onclick="event.stopPropagation()" title="Solo si confirmaste que es su celular nuevo o de uso diario"><input type="checkbox" id="alPrin_'+a.id+'"> Dejar este celular como su celular principal <small>(no le volvera a pedir foto en el)</small></label>':''):'')+'<button onclick="event.stopPropagation();revisarAlerta(\''+a.id+'\')">Marcar como revisada</button></div>':
@@ -10605,6 +10622,135 @@ function mantExcel(){
   var hi=(_mant&&_mant.historial)||[];if(!hi.length)return;
   vehDescargarXlsx('Hoja_de_vida_vehiculos.xlsx',[{nombre:'Hoja de vida',filas:[['Fecha','Vehiculo','Tipo','Km odometro','Costo','Taller o proveedor','Notas','Registrado por']].concat(hi.map(function(x){return [x.fecha,x.placa,x.tipo,x.odometro,x.costo,x.taller,x.notas,x.por];}))}]);
 }
+
+
+// ══ Contratos de jornada (Gestion Humana y supervisor) ══
+var _ctr=null,_ctrEdit=null;
+var CTR_DIAS=['Lunes','Martes','Miercoles','Jueves','Viernes','Sabado','Domingo'];
+function ctrPuede(){var r=rolActual();return r==='master'||r==='supervisor';}
+function ctrEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function ctrResumen(c){
+  var g={};c.dias.forEach(function(d,i){var k=d.e&&d.s?d.e+' a '+d.s:'';if(!k)return;(g[k]=g[k]||[]).push(i);});
+  var abre=['Lun','Mar','Mie','Jue','Vie','Sab','Dom'];
+  var t=Object.keys(g).map(function(k){var ds=g[k],txt=ds.length>2&&ds[ds.length-1]-ds[0]===ds.length-1?abre[ds[0]]+' a '+abre[ds[ds.length-1]]:ds.map(function(i){return abre[i];}).join(', ');return txt+' '+k;});
+  return t.join(' · ')+(c.almuerzo?' · almuerzo '+c.almuerzo+' min':'');
+}
+async function abrirContratos(){
+  if(!ctrPuede()){alert('Solo Gestion Humana y el supervisor administran los contratos.');return;}
+  var m=document.getElementById('ctrModal');
+  if(!m){m=document.createElement('div');m.id='ctrModal';m.style.cssText='display:flex;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10000;align-items:flex-start;justify-content:center;overflow-y:auto;padding:20px';document.body.appendChild(m);}
+  m.style.display='flex';
+  m.innerHTML='<div style="background:white;border-radius:18px;width:100%;max-width:900px;margin:auto;overflow:hidden"><div style="background:#0A3D47;padding:14px 20px;display:flex;align-items:center;justify-content:space-between"><span style="color:white;font-size:14px;font-weight:700">Contratos de jornada</span><button onclick="document.getElementById(\'ctrModal\').style.display=\'none\'" style="border:none;background:rgba(255,255,255,.2);color:white;border-radius:8px;padding:6px 12px;cursor:pointer;font-family:inherit">Cerrar</button></div><div id="ctrBody" style="padding:1.25rem;font-size:13px">Cargando...</div></div>';
+  await ctrCargar();
+}
+async function ctrCargar(){
+  try{var d=await pedirDatos(SCRIPT_URL+'?action=getContratos&email='+encodeURIComponent(currentUser.email)+'&t='+Date.now());
+    if(d.status!=='ok'){document.getElementById('ctrBody').textContent=d.msg||'No se pudo cargar.';return;}
+    _ctr=d;ctrPintar();}catch(e){document.getElementById('ctrBody').textContent='No se pudo cargar. Intenta de nuevo.';}
+}
+function ctrPintar(msg){
+  var b=document.getElementById('ctrBody');if(!b||!_ctr)return;
+  var cs=_ctr.contratos||[],es=_ctr.empleados||[],sin=es.filter(function(x){return !x.contrato;});
+  var opts=function(sel){return '<option value="">Sin contrato</option>'+cs.map(function(c){return '<option'+(c.nombre===sel?' selected':'')+'>'+ctrEsc(c.nombre)+'</option>';}).join('');};
+  var h='<p style="font-size:12px;color:#6B7280;margin:0 0 12px">El contrato define el horario habitual de cada persona y que dias son habiles para vacaciones, permisos y compensatorios. Si el contrato incluye el sabado, el sabado cuenta como dia habil. Los horarios por semana o por rango y el cronograma de turnos siguen teniendo prioridad para fechas puntuales.</p>';
+  if(msg)h+='<div style="background:#ECFDF5;color:#065F46;border-radius:8px;padding:8px 12px;font-size:12px;margin-bottom:10px">'+msg+'</div>';
+  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:12px;color:#0A3D47;text-transform:uppercase;letter-spacing:.4px">Contratos ('+cs.length+')</b><button onclick="ctrForm()" style="padding:7px 12px;border-radius:9px;border:none;background:#0A3D47;color:white;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer">Nuevo contrato</button></div><div id="ctrForm"></div>';
+  h+=cs.map(function(c,i){var n=es.filter(function(x){return x.contrato===c.nombre;}).length;return '<div style="border:1.5px solid #E5E7EB;border-radius:10px;padding:9px 12px;margin-bottom:6px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:240px"><b>'+ctrEsc(c.nombre)+'</b> <span style="font-size:11px;color:#6B7280">'+n+' persona'+(n===1?'':'s')+'</span><div style="font-size:12px;color:#374151;margin-top:2px">'+ctrEsc(ctrResumen(c))+'</div></div><button onclick="ctrForm('+i+')" style="padding:6px 10px;border-radius:8px;border:1.5px solid #E5E7EB;background:white;font-family:inherit;font-size:12px;cursor:pointer">Editar</button>'+(n?'':'<button onclick="ctrBorrar('+i+')" style="padding:6px 10px;border-radius:8px;border:1.5px solid #FECACA;background:white;color:#991B1B;font-family:inherit;font-size:12px;cursor:pointer">Borrar</button>')+'</div>';}).join('');
+  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0 6px"><b style="font-size:12px;color:#0A3D47;text-transform:uppercase;letter-spacing:.4px">Contrato de cada persona</b>'+(sin.length?'<span style="font-size:12px;color:#B45309;font-weight:700">'+sin.length+' sin contrato</span>':'<span style="font-size:12px;color:#047857;font-weight:700">Todos tienen contrato</span>')+'</div>';
+  h+='<div style="max-height:46vh;overflow:auto;border:1.5px solid #E5E7EB;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#F8FAFC;position:sticky;top:0"><th style="text-align:left;padding:7px 9px">Persona</th><th style="text-align:left;padding:7px 9px">Area</th><th style="text-align:left;padding:7px 9px">Contrato</th></tr></thead><tbody>'+
+    es.map(function(x){return '<tr style="border-top:1px solid #F1F5F9'+(x.contrato?'':';background:#FFFBEB')+'"><td style="padding:6px 9px;font-weight:600">'+ctrEsc(x.nombre)+'</td><td style="padding:6px 9px;color:#6B7280">'+ctrEsc(x.area)+'</td><td style="padding:4px 9px"><select onchange="ctrAsignar(\''+ctrEsc(x.email)+'\',this)" style="padding:6px 9px;border:1.5px solid #E5E7EB;border-radius:8px;font-family:inherit;font-size:12px;background:white;min-width:220px">'+opts(x.contrato)+'</select></td></tr>';}).join('')+'</tbody></table></div>';
+  b.innerHTML=h;
+}
+function ctrForm(i){
+  var c=(i!=null&&_ctr.contratos[i])||{nombre:'',dias:CTR_DIAS.map(function(){return {e:'',s:''};}),almuerzo:60};
+  _ctrEdit=i!=null?c.nombre:'';
+  var f=document.getElementById('ctrForm');
+  f.innerHTML='<div style="background:#F8FAFB;border:1.5px solid #E5E7EB;border-radius:10px;padding:12px;margin-bottom:10px"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><input id="ctrNom" value="'+ctrEsc(c.nombre)+'" placeholder="Nombre del contrato, por ejemplo Operaciones de campo" maxlength="60" style="flex:1;min-width:240px;padding:8px 10px;border:1.5px solid #E5E7EB;border-radius:9px;font-family:inherit;font-size:13px"><label style="font-size:12px;color:#374151;display:flex;align-items:center;gap:5px">Almuerzo <input id="ctrAlm" type="number" min="0" max="120" value="'+(c.almuerzo||0)+'" style="width:70px;padding:7px 8px;border:1.5px solid #E5E7EB;border-radius:8px;font-family:inherit"> min</label></div>'+
+    CTR_DIAS.map(function(d,k){return '<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="width:90px;font-size:12px;font-weight:600">'+d+'</span><input id="ctrE'+k+'" type="time" value="'+(c.dias[k].e||'')+'" style="padding:6px 9px;border:1.5px solid #E5E7EB;border-radius:8px;font-family:inherit;font-size:12px"><span style="font-size:11px;color:#9CA3AF">a</span><input id="ctrS'+k+'" type="time" value="'+(c.dias[k].s||'')+'" style="padding:6px 9px;border:1.5px solid #E5E7EB;border-radius:8px;font-family:inherit;font-size:12px"><button onclick="document.getElementById(\'ctrE'+k+'\').value=\'\';document.getElementById(\'ctrS'+k+'\').value=\'\'" style="padding:5px 9px;border-radius:7px;border:1.5px solid #E5E7EB;background:white;color:#6B7280;font-family:inherit;font-size:11px;cursor:pointer">Descanso</button></div>';}).join('')+
+    '<div id="ctrMsg" style="font-size:12px;color:#991B1B;margin-top:6px"></div><div style="display:flex;gap:8px;margin-top:8px"><button id="ctrGuardar" onclick="ctrGuardar()" style="padding:9px 16px;border-radius:9px;border:none;background:#0A3D47;color:white;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer">Guardar contrato</button><button onclick="document.getElementById(\'ctrForm\').innerHTML=\'\'" style="padding:9px 14px;border-radius:9px;border:1.5px solid #E5E7EB;background:white;font-family:inherit;font-size:13px;cursor:pointer">Cancelar</button></div>'+
+    (_ctrEdit?'<div style="font-size:11px;color:#6B7280;margin-top:6px">Al guardar, las personas con este contrato toman el nuevo horario y se recalculan sus solicitudes pendientes. Las ya decididas no cambian.</div>':'')+'</div>';
+  f.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+async function ctrGuardar(){
+  var hs=[];for(var k=0;k<7;k++){hs.push(document.getElementById('ctrE'+k).value||'');hs.push(document.getElementById('ctrS'+k).value||'');}
+  var nom=document.getElementById('ctrNom').value.trim(),msg=document.getElementById('ctrMsg'),bt=document.getElementById('ctrGuardar');
+  if(!nom){msg.textContent='Escribe el nombre del contrato.';return;}
+  bt.disabled=true;bt.textContent='Guardando...';
+  try{var d=await pedirDatos(SCRIPT_URL+'?action=guardarContrato&email='+encodeURIComponent(currentUser.email)+'&nombre='+encodeURIComponent(nom)+'&original='+encodeURIComponent(_ctrEdit||'')+'&horas='+encodeURIComponent(hs.join('|'))+'&almuerzo='+encodeURIComponent(document.getElementById('ctrAlm').value||'0')+'&t='+Date.now());
+    if(d.status!=='ok'){msg.textContent=d.msg||'No se pudo guardar.';bt.disabled=false;bt.textContent='Guardar contrato';return;}
+    await ctrCargar();ctrPintar(ctrEsc(d.msg)+ctrVacTxt(d.vacaciones));
+  }catch(e){msg.textContent='No se pudo guardar. Intenta de nuevo.';bt.disabled=false;bt.textContent='Guardar contrato';}
+}
+function ctrVacTxt(v){return v&&v.length?'. Vacaciones pendientes recalculadas: '+v.map(function(x){return ctrEsc(x.nombre)+' de '+x.antes+' a '+x.ahora+' dias habiles';}).join(', '):'';}
+async function ctrBorrar(i){
+  var c=_ctr.contratos[i];if(!c||!confirm('Borrar el contrato "'+c.nombre+'"?'))return;
+  var d=await pedirDatos(SCRIPT_URL+'?action=borrarContrato&email='+encodeURIComponent(currentUser.email)+'&nombre='+encodeURIComponent(c.nombre)+'&t='+Date.now());
+  if(d.status!=='ok'){alert(d.msg||'No se pudo borrar.');return;}
+  await ctrCargar();ctrPintar(ctrEsc(d.msg));
+}
+async function ctrAsignar(em,sel){
+  sel.disabled=true;
+  try{var d=await pedirDatos(SCRIPT_URL+'?action=asignarContrato&email='+encodeURIComponent(currentUser.email)+'&empEmail='+encodeURIComponent(em)+'&contrato='+encodeURIComponent(sel.value)+'&t='+Date.now());
+    if(d.status!=='ok'){alert(d.msg||'No se pudo asignar.');sel.disabled=false;return;}
+    (_ctr.empleados||[]).forEach(function(x){if(x.email===em)x.contrato=sel.value;});
+    ctrPintar(ctrEsc(d.msg)+ctrVacTxt(d.vacaciones));
+    try{if(typeof cargarHorarios==='function'&&document.getElementById('horModal'))cargarHorarios();}catch(e2){}
+  }catch(e){alert('No se pudo asignar. Intenta de nuevo.');sel.disabled=false;}
+}
+// Horarios programados: boton de contratos, aviso del contrato de la persona y horario habitual tomado del contrato
+(function(){
+  var ah=window.abrirHorarios;
+  if(typeof ah==='function')window.abrirHorarios=async function(){
+    var r=await ah.apply(this,arguments);
+    try{
+      var bar=document.getElementById('horEmp');
+      if(bar&&!document.getElementById('horCtrBtn')&&ctrPuede()){var bt=document.createElement('button');bt.id='horCtrBtn';bt.textContent='Contratos';bt.onclick=abrirContratos;bt.style.cssText='padding:9px 14px;border-radius:9px;border:none;background:#0A3D47;color:white;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer';bar.parentNode.appendChild(bt);}
+      if(bar&&!document.getElementById('horCtrAviso')){var av=document.createElement('div');av.id='horCtrAviso';av.style.cssText='display:none;margin:-4px 0 12px;padding:8px 12px;border-radius:9px;background:#EFF6FF;color:#1E40AF;font-size:12px';bar.parentNode.parentNode.insertBefore(av,bar.parentNode.nextSibling);}
+      horCtrNombres();
+    }catch(e){}
+    return r;
+  };
+  var ch=window.cargarHorarios;
+  if(typeof ch==='function')window.cargarHorarios=async function(){var r=await ch.apply(this,arguments);try{horCtrNombres();}catch(e){}return r;};
+  var ce=window.cargarHorarioEmp;
+  if(typeof ce==='function')window.cargarHorarioEmp=function(){
+    var r=ce.apply(this,arguments);
+    try{
+      var em=document.getElementById('horEmp').value,av=document.getElementById('horCtrAviso'),alc=(document.getElementById('horAlcance')||{}).value||'base';
+      var emp=((_horData&&_horData.empleados)||[]).filter(function(x){return x.email===em;})[0],c=emp&&emp.contrato&&_horData.contratos?_horData.contratos[emp.contrato]:null;
+      if(av){if(c){av.style.display='block';av.innerHTML='Contrato: <b>'+ctrEsc(emp.contrato)+'</b> ('+ctrEsc(ctrResumen(c))+'). '+(alc==='base'?'Su horario habitual sale del contrato; para cambiarlo en fechas puntuales elige <b>Solo una semana especifica</b> o <b>Un rango de fechas</b>.':'El horario que guardes aplica solo a las fechas elegidas; el resto sigue el contrato.');}else if(em){av.style.display='block';av.innerHTML='<span style="color:#B45309">Esta persona aun no tiene contrato asignado'+(ctrPuede()?'. Asignalo en <b>Contratos</b>.':'. Pidele a Gestion Humana que se lo asigne.')+'</span>';}else av.style.display='none';}
+      if(c){var semSel=alc==='semana'||alc==='rango';var tiene=semSel&&((_horData.horarios||[]).some(function(x){return x.email===em&&x.semana;}));
+        if(alc==='base'||!tiene){c.dias.forEach(function(d,i){var e1=document.getElementById('horE'+i),s1=document.getElementById('horS'+i);if(e1&&!(semSel&&tiene))e1.value=d.e||'';if(s1&&!(semSel&&tiene))s1.value=d.s||'';});}}
+    }catch(e){}
+    return r;
+  };
+})();
+function horCtrNombres(){
+  var sel=document.getElementById('horEmp');if(!sel||!_horData)return;
+  var map={};(_horData.empleados||[]).forEach(function(x){map[x.email]=x.contrato;});
+  Array.prototype.forEach.call(sel.options,function(o){if(!o.value||o.dataset.ctr)return;o.dataset.ctr=1;o.textContent=o.textContent+(map[o.value]?' · '+map[o.value]:' · sin contrato');});
+}
+// Empleado nuevo: elegir el contrato al crearlo
+async function ctrOpcionesNuevo(){
+  if(!ctrPuede())return;
+  try{
+    if(!_ctr){var d=await pedirDatos(SCRIPT_URL+'?action=getContratos&email='+encodeURIComponent(currentUser.email)+'&t='+Date.now());if(d.status==='ok')_ctr=d;}
+    [['newEmpEmpresa','newEmpContrato'],['supEmpEmpresa','supEmpContrato']].forEach(function(p){
+      var ref=document.getElementById(p[0]);if(!ref||document.getElementById(p[1]))return;
+      var w=document.createElement('div');w.innerHTML='<label style="font-size:10px;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:4px">Contrato de jornada</label><select id="'+p[1]+'" style="width:100%;padding:9px 12px;border:1.5px solid #E5E7EB;border-radius:9px;font-family:inherit;font-size:13px;background:white"><option value="">Selecciona el contrato...</option>'+((_ctr&&_ctr.contratos)||[]).map(function(c){return '<option>'+ctrEsc(c.nombre)+'</option>';}).join('')+'</select>';
+      var cont=ref.closest('div');cont.parentNode.insertBefore(w,cont.nextSibling);
+    });
+  }catch(e){}
+}
+async function ctrAsignarNuevo(idSel,email){
+  var s=document.getElementById(idSel);if(!s||!s.value||!email)return;
+  try{await pedirDatos(SCRIPT_URL+'?action=asignarContrato&email='+encodeURIComponent(currentUser.email)+'&empEmail='+encodeURIComponent(email)+'&contrato='+encodeURIComponent(s.value)+'&t='+Date.now());s.value='';_ctr=null;}catch(e){}
+}
+(function(){
+  ['loadEmpleados','loadSupEmpleados','abrirGestionEmpleados'].forEach(function(fn){var f=window[fn];if(typeof f==='function')window[fn]=function(){var r=f.apply(this,arguments);setTimeout(ctrOpcionesNuevo,300);return r;};});
+  var a1=window.agregarEmpleado;if(typeof a1==='function')window.agregarEmpleado=async function(){var em=(document.getElementById('newEmpEmail')||{}).value;em=(em||'').trim().toLowerCase();var r=await a1.apply(this,arguments);await ctrAsignarNuevo('newEmpContrato',em);return r;};
+  var a2=window.supAgregarEmpleado;if(typeof a2==='function')window.supAgregarEmpleado=async function(){var em=(document.getElementById('supEmpEmail')||{}).value;em=(em||'').trim().toLowerCase();var r=await a2.apply(this,arguments);await ctrAsignarNuevo('supEmpContrato',em);return r;};
+})();
 
 </script>
 </body>
