@@ -1363,7 +1363,7 @@ function fetchConTiempo(url, ms){
 var BUILD_VERSION='2026.09.16';
 
 
-var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbywXzM3g4V9RyZF5hGA3Yw6GcDQ6k9wk9msP8vkyoy4Y9Moqeaotgso5JfOoplapXUA/exec';
+var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzRGq_Lak46XYufAb-5H6irZgq8HLc-C31pxjDtv2p73EyXt6wh5LWwwh6p183QH7G6/exec';
 var currentUser=null,allPending=[],allHistory=[],charts={},calEvents=[];
 var calYear=new Date().getFullYear(),calMonth=new Date().getMonth();
 
@@ -1675,7 +1675,7 @@ function estadoGraficas(msg){
 }
 
 function tabBadge(tabName){
-  var m={'Tiempo Extra':'badge-ot','Festivos Trabajados':'badge-fest','Dias Compensatorios':'badge-comp','Solicitudes de Vacaciones':'badge-vac','Correcciones de Marcaje':'badge-corr'};
+  var m={'Tiempo Extra':'badge-ot','Festivos Trabajados':'badge-fest','Dias Compensatorios':'badge-comp','Solicitudes de Vacaciones':'badge-vac','Correcciones de Marcaje':'badge-corr','Incapacidades':'badge-rejected'};
   return 'badge '+(m[tabName]||'badge-pending');
 }
 function empresaBadge(empresa){
@@ -1703,7 +1703,7 @@ function buildReqCard(row,idx){
   var isMaster=currentUser.role==='master';
   var colorTipo={'Tiempo Extra':'#854F0B','Festivos Trabajados':'#4C1D95','Dias Compensatorios':'#1E40AF',
     'Solicitudes de Vacaciones':'#065F46','Correcciones de Marcaje':'#374151',
-    'Solicitudes de Permiso':'#7C3AED'}[tab]||'#0A3D47';
+    'Solicitudes de Permiso':'#7C3AED','Incapacidades':'#B91C1C'}[tab]||'#0A3D47';
   var html='<div class="req-card" id="card-'+idx+'" style="border-left:5px solid '+colorTipo+'">';
   html+='<div class="req-top"><div>';
   html+='<div class="req-name">'+nombre+'</div>';
@@ -6798,7 +6798,7 @@ function svgIco(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentC
 
 var NAV_GRUPOS=[
   {id:'aprob', titulo:'Aprobaciones', ico:'bandeja', color:'#1E40AF', items:[
-    {src:'[data-tab="pending"]', t:'Solicitudes por aprobar', d:'Tiempo extra, permisos, vacaciones y mas', ico:'bandeja', badge:'__pendientes'},
+    {src:'[data-tab="pending"]', t:'Solicitudes por aprobar', d:'Tiempo extra, permisos, incapacidades, vacaciones y mas', ico:'bandeja', badge:'__pendientes'},
     {src:'[data-tab="history"]', t:'Historial', d:'Decisiones tomadas y su trazabilidad', ico:'historial'},
     {src:'#tabCorrecciones', t:'Correcciones de marcaje', d:'Aprobacion final de Gestion Humana', ico:'lapiz'}]},
   {id:'equipo', titulo:'Equipo y turnos', ico:'equipo', color:'#065F46', items:[
@@ -10459,7 +10459,7 @@ async function cqCargar(){
     _cq=d;cqPintar();
   }catch(e){c.innerHTML='<div class="btvac">No se pudo armar el cierre. Intenta de nuevo.</div>';}
 }
-var CQ_COLS=[['dias','Dias'],['trabajadas','Horas trab.'],['hed','HED'],['hen','HEN'],['rn','RN'],['rnd','RND'],['rdd','RDD'],['hedd','HEDD'],['hend','HEND'],['extraMarcada','Extra marcada'],['extraAprobada','Extra aprobada'],['tePend','Extra sin decision'],['permDias','Permiso dias'],['permHoras','Permiso horas'],['vacDias','Vacaciones dias'],['compDias','Compensatorios'],['festivos','Festivos']];
+var CQ_COLS=[['dias','Dias'],['trabajadas','Horas trab.'],['hed','HED'],['hen','HEN'],['rn','RN'],['rnd','RND'],['rdd','RDD'],['hedd','HEDD'],['hend','HEND'],['extraMarcada','Extra marcada'],['extraAprobada','Extra aprobada'],['tePend','Extra sin decision'],['permDias','Permiso dias'],['permHoras','Permiso horas'],['vacDias','Vacaciones dias'],['compDias','Compensatorios'],['incDias','Incapacidad dias'],['festivos','Festivos']];
 function cqHayValor(){return (_cq.filas||[]).some(function(f){return f.valor!=null;});}
 function cqPintar(){
   var c=document.getElementById('cqCont'),fs=_cq.filas||[];
@@ -10473,7 +10473,7 @@ function cqPintar(){
   if(conAv)h+='<div class="cq-nota">Los avisos marcan lo que conviene revisar antes de pagar: jornadas sin salida, extra marcada sin aprobar, extra aprobada que los marcajes no muestran y solicitudes sin decision.</div>';
   h+='<div class="cq-tw"><table class="cq-t"><thead><tr><th>Persona</th><th>Area</th>'+CQ_COLS.map(function(x){return '<th>'+x[1]+'</th>';}).join('')+(val?'<th>Valor</th>':'')+'<th>Avisos</th></tr></thead><tbody>'+
     fs.map(function(f){return '<tr'+(f.avisos.length?' class="av"':'')+'><td class="nm">'+sgE(asNombre(f.nombre))+'</td><td>'+sgE(f.area)+'</td>'+
-      CQ_COLS.map(function(x){var v=f[x[0]];return '<td class="n">'+(x[0]==='dias'||x[0]==='tePend'||x[0]==='compDias'||x[0]==='festivos'||x[0]==='vacDias'||x[0]==='permDias'?(v||''):cqH(v))+'</td>';}).join('')+
+      CQ_COLS.map(function(x){var v=f[x[0]];return '<td class="n">'+(x[0]==='dias'||x[0]==='incDias'||x[0]==='tePend'||x[0]==='compDias'||x[0]==='festivos'||x[0]==='vacDias'||x[0]==='permDias'?(v||''):cqH(v))+'</td>';}).join('')+
       (val?'<td class="n">'+cqPlata(f.valor)+'</td>':'')+'<td class="avs">'+f.avisos.map(sgE).join('<br>')+'</td></tr>';}).join('')+'</tbody></table></div>'+
     '<div class="cq-pie">HED extra diurna, HEN extra nocturna, RN recargo nocturno, RND recargo nocturno dominical, RDD recargo dominical o festivo diurno, HEDD y HEND extra dominical o festiva diurna y nocturna. Horas calculadas con los marcajes y el horario de cada persona. Generado '+sgE(_cq.generado||'')+'.</div>';
   c.innerHTML=h;
@@ -10750,6 +10750,92 @@ async function ctrAsignarNuevo(idSel,email){
   ['loadEmpleados','loadSupEmpleados','abrirGestionEmpleados'].forEach(function(fn){var f=window[fn];if(typeof f==='function')window[fn]=function(){var r=f.apply(this,arguments);setTimeout(ctrOpcionesNuevo,300);return r;};});
   var a1=window.agregarEmpleado;if(typeof a1==='function')window.agregarEmpleado=async function(){var em=(document.getElementById('newEmpEmail')||{}).value;em=(em||'').trim().toLowerCase();var r=await a1.apply(this,arguments);await ctrAsignarNuevo('newEmpContrato',em);return r;};
   var a2=window.supAgregarEmpleado;if(typeof a2==='function')window.supAgregarEmpleado=async function(){var em=(document.getElementById('supEmpEmail')||{}).value;em=(em||'').trim().toLowerCase();var r=await a2.apply(this,arguments);await ctrAsignarNuevo('supEmpContrato',em);return r;};
+})();
+
+
+// ══ Permisos, incapacidades y ausencias: todo en un solo lugar, por pestanas (director, GH y supervisor) ══
+var _aus=null,_ausF={tab:'todas',estado:'todas',q:'',periodo:'mes'};
+var AUS_TABS=[['todas','Todas'],['Permiso','Permisos'],['Incapacidad','Incapacidades'],['Vacaciones','Vacaciones'],['Compensatorio','Compensatorios']];
+var AUS_COL={Permiso:'#7C3AED',Incapacidad:'#B91C1C',Vacaciones:'#065F46',Compensatorio:'#1E40AF'};
+function ausFecha(s){var M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],p=String(s||'').split('-');return p.length===3?(+p[2])+' '+M[+p[1]-1]:s;}
+function ausRango(){
+  var h=new Date(),f=function(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);};
+  if(_ausF.periodo==='mes')return [f(new Date(h.getFullYear(),h.getMonth(),1)),f(new Date(h.getFullYear(),h.getMonth()+1,0))];
+  if(_ausF.periodo==='anterior')return [f(new Date(h.getFullYear(),h.getMonth()-1,1)),f(new Date(h.getFullYear(),h.getMonth(),0))];
+  if(_ausF.periodo==='proximos')return [f(h),f(new Date(h.getFullYear(),h.getMonth()+3,0))];
+  if(_ausF.periodo==='anio')return [h.getFullYear()+'-01-01',h.getFullYear()+'-12-31'];
+  return [_ausF.desde||f(h),_ausF.hasta||f(h)];
+}
+async function ausCargar(){
+  var b=document.getElementById('ausBody');if(!b)return;
+  if(!_aus)b.innerHTML='<div class="pvload">Cargando...</div>';
+  var r=ausRango();
+  try{var d=await pedirDatos(SCRIPT_URL+'?action=getAusencias&email='+encodeURIComponent(currentUser.email)+'&desde='+r[0]+'&hasta='+r[1]+'&t='+Date.now());
+    if(d.status!=='ok'){b.innerHTML='<div class="pvempty" style="padding:16px">'+xEsc(d.msg||'No se pudo cargar.')+'</div>';return;}
+    _aus=d;ausPintar();}catch(e){b.innerHTML='<div class="pvempty" style="padding:16px">No se pudo cargar. Intenta de nuevo.</div>';}
+}
+function ausPintar(){
+  var b=document.getElementById('ausBody');if(!b||!_aus)return;
+  var fs=_aus.filas||[],q=_ausF.q.toLowerCase();
+  var vis=fs.filter(function(x){
+    if(_ausF.tab!=='todas'&&x.tipo!==_ausF.tab)return false;
+    if(_ausF.estado==='curso'&&!x.enCurso)return false;
+    if(_ausF.estado==='pend'&&!/^Espera/.test(x.estado))return false;
+    if(_ausF.estado==='aprob'&&x.estado!=='Aprobada')return false;
+    if(_ausF.estado==='rech'&&x.estado!=='Rechazada')return false;
+    if(q&&(x.nombre+' '+x.area+' '+x.sub).toLowerCase().indexOf(q)<0)return false;
+    return true;});
+  var cnt=function(t){return fs.filter(function(x){return (t==='todas'||x.tipo===t);}).length;};
+  var hoy=fs.filter(function(x){return x.enCurso;});
+  var personasHoy={};hoy.forEach(function(x){personasHoy[x.correo]=1;});
+  var incDias=fs.filter(function(x){return x.tipo==='Incapacidad'&&x.estado!=='Rechazada';}).reduce(function(s,x){return s+(parseInt(x.cantidad,10)||0);},0);
+  var pend=fs.filter(function(x){return /^Espera/.test(x.estado);}).length;
+  var k=function(v,l,c){return '<div style="background:#fff;border:1.5px solid #E5E7EB;border-radius:12px;padding:10px 14px;min-width:150px;flex:1"><b style="display:block;font-size:20px;color:'+(c||'#0A3D47')+'">'+v+'</b><small style="font-size:11.5px;color:#6B7280">'+l+'</small></div>';};
+  var r=ausRango();
+  var h='<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px"><div><b style="font-size:16px;color:#0F172A">Permisos, incapacidades y ausencias</b><div style="font-size:12px;color:#6B7280">'+(rolActual()==='director'?'De tu equipo. ':'De todos los equipos. ')+'Del '+ausFecha(r[0])+' al '+ausFecha(r[1])+' '+r[1].slice(0,4)+'.</div></div>'+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><select onchange="_ausF.periodo=this.value;if(this.value!==\'rango\')ausCargar();else ausPintar()" style="padding:7px 10px;border:1.5px solid #E5E7EB;border-radius:9px;font-family:inherit;font-size:12px">'+
+    [['mes','Este mes'],['anterior','Mes anterior'],['proximos','Desde hoy, 3 meses'],['anio','Este ano'],['rango','Rango de fechas']].map(function(o){return '<option value="'+o[0]+'"'+(_ausF.periodo===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>'+
+    (_ausF.periodo==='rango'?'<input type="date" id="ausD" value="'+(_ausF.desde||r[0])+'" style="padding:6px 8px;border:1.5px solid #E5E7EB;border-radius:9px;font-size:12px"><input type="date" id="ausH" value="'+(_ausF.hasta||r[1])+'" style="padding:6px 8px;border:1.5px solid #E5E7EB;border-radius:9px;font-size:12px"><button onclick="_ausF.desde=document.getElementById(\'ausD\').value;_ausF.hasta=document.getElementById(\'ausH\').value;ausCargar()" style="padding:7px 12px;border-radius:9px;border:none;background:#0A3D47;color:#fff;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer">Ver</button>':'')+
+    '<button onclick="ausExcel()" style="padding:7px 12px;border-radius:9px;border:1.5px solid #E5E7EB;background:#fff;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer"'+(vis.length?'':' disabled')+'>Descargar Excel</button></div></div>';
+  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+k(Object.keys(personasHoy).length,'Personas ausentes hoy','#B45309')+k(incDias,'Dias de incapacidad en el periodo','#B91C1C')+k(pend,'Esperando decision')+k(fs.length,'Registros en el periodo')+'</div>';
+  h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'+AUS_TABS.map(function(t){var on=_ausF.tab===t[0];return '<button onclick="_ausF.tab=\''+t[0]+'\';ausPintar()" style="padding:8px 14px;border-radius:99px;border:1.5px solid '+(on?'#0A3D47':'#E5E7EB')+';background:'+(on?'#0A3D47':'#fff')+';color:'+(on?'#fff':'#374151')+';font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer">'+t[1]+' <span style="opacity:.7">'+cnt(t[0])+'</span></button>';}).join('')+'</div>';
+  h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center"><select onchange="_ausF.estado=this.value;ausPintar()" style="padding:7px 10px;border:1.5px solid #E5E7EB;border-radius:9px;font-family:inherit;font-size:12px">'+
+    [['todas','Todos los estados'],['curso','En curso hoy'],['pend','Esperando decision'],['aprob','Aprobadas'],['rech','Rechazadas']].map(function(o){return '<option value="'+o[0]+'"'+(_ausF.estado===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>'+
+    '<input id="ausQ" placeholder="Buscar persona o area" value="'+xEsc(_ausF.q)+'" oninput="_ausF.q=this.value;clearTimeout(window._ausT);window._ausT=setTimeout(function(){ausPintar();var i=document.getElementById(\'ausQ\');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)" style="flex:1;min-width:200px;padding:7px 10px;border:1.5px solid #E5E7EB;border-radius:9px;font-family:inherit;font-size:12px"></div>';
+  if(!vis.length)h+='<div class="pvempty" style="padding:18px">No hay registros con esos filtros.</div>';
+  else h+='<div style="overflow:auto;border:1.5px solid #E5E7EB;border-radius:12px;background:#fff"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="background:#F8FAFC;text-align:left"><th style="padding:8px 10px">Persona</th><th style="padding:8px 10px">Tipo</th><th style="padding:8px 10px">Fechas</th><th style="padding:8px 10px">Cantidad</th><th style="padding:8px 10px">Estado</th><th style="padding:8px 10px">Detalle</th></tr></thead><tbody>'+
+    vis.map(function(x){
+      var col=AUS_COL[x.tipo]||'#0A3D47',estCol=x.estado==='Aprobada'?'#047857':x.estado==='Rechazada'?'#B91C1C':'#B45309';
+      var det=[];
+      if(x.tipo==='Incapacidad'){if(x.entidad)det.push(xEsc(x.entidad));if(x.numero)det.push('No. '+xEsc(x.numero));}
+      if(x.motivo)det.push(xEsc(x.motivo));
+      if(x.obs&&x.estado!=='Espera al jefe'&&x.obs.indexOf('Incapacidad: se informa')!==0)det.push('<i>'+xEsc(x.obs)+'</i>');
+      var sop=x.soporte?'<button onclick="verSoporte(\''+xEsc(x.soporte)+'\')" style="margin-top:4px;padding:4px 9px;border-radius:7px;border:1px solid #E5E7EB;background:#fff;font-family:inherit;font-size:11px;cursor:pointer">Ver soporte</button>':(x.tieneSoporte?'<div style="font-size:11px;color:#6B7280;margin-top:3px">Soporte entregado a Gestion Humana</div>':'');
+      return '<tr style="border-top:1px solid #F1F5F9'+(x.enCurso?';background:#FFFBEB':'')+'"><td style="padding:8px 10px;font-weight:700;white-space:nowrap">'+xEsc(x.nombre)+'<div style="font-weight:400;font-size:11px;color:#6B7280">'+xEsc(x.area)+'</div></td>'+
+        '<td style="padding:8px 10px"><span style="display:inline-block;border-radius:99px;padding:2px 9px;font-size:11px;font-weight:800;color:#fff;background:'+col+'">'+xEsc(x.tipo)+'</span><div style="font-size:11.5px;color:#374151;margin-top:3px">'+xEsc(x.sub)+'</div></td>'+
+        '<td style="padding:8px 10px;white-space:nowrap">'+ausFecha(x.desde)+(x.hasta&&x.hasta!==x.desde?' al '+ausFecha(x.hasta):'')+' '+x.hasta.slice(0,4)+(x.enCurso?'<div style="font-size:11px;color:#B45309;font-weight:700">En curso hoy</div>':'')+'</td>'+
+        '<td style="padding:8px 10px;white-space:nowrap">'+xEsc(x.cantidad)+'</td>'+
+        '<td style="padding:8px 10px;white-space:nowrap;color:'+estCol+';font-weight:700">'+xEsc(x.estado)+'</td>'+
+        '<td style="padding:8px 10px;max-width:320px;font-size:12px;color:#374151">'+det.join('<br>')+sop+'</td></tr>';}).join('')+'</tbody></table></div>';
+  b.innerHTML=h;
+}
+function ausExcel(){
+  if(!_aus)return;var r=ausRango();
+  var filas=[['Persona','Area','Tipo','Detalle','Desde','Hasta','Cantidad','Estado','Entidad','Numero','Motivo u observacion','Solicitada']];
+  (_aus.filas||[]).filter(function(x){return _ausF.tab==='todas'||x.tipo===_ausF.tab;}).forEach(function(x){filas.push([x.nombre,x.area,x.tipo,x.sub,x.desde,x.hasta,x.cantidad,x.estado,x.entidad||'',x.numero||'',x.motivo||x.obs||'',x.solicitada||'']);});
+  vehDescargarXlsx('Ausencias_'+r[0]+'_'+r[1]+'.xlsx',[{nombre:'Ausencias',filas:filas}]);
+}
+(function(){
+  try{
+    var tabs=document.getElementById('tabAlertas');
+    if(tabs&&!document.getElementById('tabAusencias')){var bt=document.createElement('button');bt.className='tab';bt.id='tabAusencias';bt.setAttribute('data-tab','ausencias');bt.textContent='Permisos e incapacidades';bt.onclick=function(){switchTab('ausencias');};tabs.parentNode.insertBefore(bt,tabs.nextSibling);}
+    var pa=document.getElementById('panel-alertas');
+    if(pa&&!document.getElementById('panel-ausencias')){var pn=document.createElement('div');pn.className='panel';pn.id='panel-ausencias';pn.innerHTML='<div id="ausBody"></div>';pa.parentNode.insertBefore(pn,pa.nextSibling);}
+    if(typeof PERMISOS_TAB!=='undefined')PERMISOS_TAB.ausencias=['director','master','supervisor'];
+    if(typeof NAV_GRUPOS!=='undefined')NAV_GRUPOS.forEach(function(g){if(g.id==='equipo'&&!g.items.some(function(i){return i.src==='#tabAusencias';}))g.items.splice(2,0,{src:'#tabAusencias',t:'Permisos e incapacidades',d:'Permisos, incapacidades, vacaciones y compensatorios por pestanas',ico:'calendario'});});
+  }catch(e){}
+  var st=window.switchTab;
+  if(typeof st==='function')window.switchTab=function(t){var r=st.apply(this,arguments);if(t==='ausencias'){try{if(typeof NAV_GRUPOS!=='undefined')_navActivo={grupo:'equipo',item:'#tabAusencias'};}catch(e){}ausCargar();}return r;};
 })();
 
 </script>
