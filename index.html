@@ -1363,7 +1363,7 @@ function fetchConTiempo(url, ms){
 var BUILD_VERSION='2026.09.16';
 
 
-var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw_kQq6aYkmqbF6Bl3MC9o6pnC_ZjiJJ-dM02s8-6VlpnhsozvJUWU5wQZZqHw02db-/exec';
+var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyWyIDMA5ucgZ0caBvuyMenj_BEo_CmaGXx1kkjSm6BgaPIuxjyrPyZ-gEsEpBXe6eN/exec';
 var currentUser=null,allPending=[],allHistory=[],charts={},calEvents=[];
 var calYear=new Date().getFullYear(),calMonth=new Date().getMonth();
 
@@ -9131,7 +9131,7 @@ async function vehPintarMapa(){
 // 5. Descargas
 function vehDescargarXlsx(nombre,hojas){
   vehCargarXlsx().then(function(){
-    var wb=XLSX.utils.book_new();
+    var wb=XLSX.utils.book_new();wb.Props={Author:'Hector Solorzano',Company:'AMG de Colombia',Title:String(nombre).replace(/\.xlsx$/,'')};
     hojas.forEach(function(h){var ws=XLSX.utils.aoa_to_sheet(h.filas);ws['!cols']=(h.filas[0]||[]).map(function(){return {wch:20};});XLSX.utils.book_append_sheet(wb,ws,h.nombre.slice(0,31));});
     XLSX.writeFile(wb,nombre);
   }).catch(function(){showToast('No se pudo generar el Excel.');});
@@ -10839,6 +10839,442 @@ function ausExcel(){
   var st=window.switchTab;
   if(typeof st==='function')window.switchTab=function(t){var r=st.apply(this,arguments);if(t==='ausencias'){try{if(typeof NAV_GRUPOS!=='undefined')_navActivo={grupo:'equipo',item:'#tabAusencias'};}catch(e){}ausCargar();}return r;};
 })();
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  ASISTENTE v3: mas criterio y personalizacion
+//  Entiende varias personas en una frase ("cuantas horas hicieron sebas y diego"), periodos
+//  exactos (quincenas, meses por nombre, "del 1 al 15 de diciembre"), sigue el hilo de la
+//  conversacion y siempre ofrece el boton para ver el dato ya filtrado donde sale en el panel.
+//  Solo usa lo que el servidor entrega para el usuario: nunca salarios, claves, fotos ni documentos.
+// ═══════════════════════════════════════════════════════════════════════════
+var _a3={personas:[],rango:null,metrica:''};
+var A3_MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+var A3_APODOS={sebas:'sebastian',sebitas:'sebastian',juanse:'sebastian',alexa:'alexandra',caro:'carolina',dani:'daniel',andy:'andres',mike:'michael',maicol:'michael',toño:'antonio',tono:'antonio'};
+var A3_NOMBRE_VISIBLE={'servicliente@amgdecolombia.com':'Alexa Soler','jsbejarano@amgdecolombia.com':'Sebastian Bejarano','aholguin@amgdecolombia.com':'Arley Holguin'};
+function a3Nom(p){var c=String(p.correo||p.email||'').toLowerCase();return A3_NOMBRE_VISIBLE[c]||asNombre(p.nombre);}
+function a3Iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function a3FechaTxt(iso){var p=iso.split('-');return (+p[2])+' de '+A3_MESES[+p[1]-1];}
+// Periodo exacto a partir de la pregunta
+function a3Rango(q){
+  var h=new Date(),y=h.getFullYear(),m=h.getMonth(),d=h.getDate();
+  var R=function(a,b,etq){if(b>h)b=new Date(h);return {desde:a3Iso(a),hasta:a3Iso(b),etq:etq};};
+  var finMes=function(yy,mm){return new Date(yy,mm+1,0);};
+  var mesIdx=-1,mesTxt='';
+  A3_MESES.forEach(function(n,i){if(new RegExp('\\b'+n+'\\b').test(q)){mesIdx=i;mesTxt=n;}});
+  if(mesIdx<0&&/\bsept?\b/.test(q)){mesIdx=8;mesTxt='septiembre';}
+  var anio=(q.match(/\b(20\d\d)\b/)||[])[1];var yM=anio?+anio:(mesIdx>m?y-1:y);
+  // del 1 al 15 de diciembre / entre el 3 y el 10 de noviembre
+  var r=q.match(/(?:del|entre el|entre|desde el|desde)\s+(\d{1,2})\s+(?:al|y el|y|hasta el|hasta|a)\s+(\d{1,2})(?:\s+de)?\s+([a-z]+)/);
+  if(r&&A3_MESES.indexOf(r[3])>=0){var mi=A3_MESES.indexOf(r[3]),yy=anio?+anio:(mi>m?y-1:y);return R(new Date(yy,mi,+r[1]),new Date(yy,mi,+r[2]),'del '+(+r[1])+' al '+(+r[2])+' de '+r[3]);}
+  var f=q.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s*(?:al|a|hasta)\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
+  if(f){var y1=f[3]?(f[3].length===2?2000+(+f[3]):+f[3]):y,y2=f[6]?(f[6].length===2?2000+(+f[6]):+f[6]):y1;return R(new Date(y1,+f[2]-1,+f[1]),new Date(y2,+f[5]-1,+f[4]),'del '+f[1]+'/'+f[2]+' al '+f[4]+'/'+f[5]);}
+  // quincenas
+  if(/quincena/.test(q)){
+    if(/(primera|1ra|1a)\s+quincena/.test(q)){var mq=mesIdx>=0?mesIdx:m,yq=mesIdx>=0?yM:y;return R(new Date(yq,mq,1),new Date(yq,mq,15),'la primera quincena de '+A3_MESES[mq]);}
+    if(/(segunda|2da|2a)\s+quincena/.test(q)){var mq2=mesIdx>=0?mesIdx:m,yq2=mesIdx>=0?yM:y;return R(new Date(yq2,mq2,16),finMes(yq2,mq2),'la segunda quincena de '+A3_MESES[mq2]);}
+    if(/(pasada|anterior|ultima cerrada)/.test(q)){if(d<=15){var pm=new Date(y,m-1,16);return R(pm,finMes(pm.getFullYear(),pm.getMonth()),'la quincena pasada');}return R(new Date(y,m,1),new Date(y,m,15),'la quincena pasada');}
+    return d<=15?R(new Date(y,m,1),new Date(y,m,15),'esta quincena'):R(new Date(y,m,16),finMes(y,m),'esta quincena');
+  }
+  // un dia: "el 3 de diciembre"
+  var u=q.match(/\b(?:el\s+)?(\d{1,2})\s+de\s+([a-z]+)/);
+  if(u&&A3_MESES.indexOf(u[2])>=0&&!/\bdel\b|\bdesde\b/.test(q)){var mu=A3_MESES.indexOf(u[2]),yu=anio?+anio:(mu>m?y-1:y),du=new Date(yu,mu,+u[1]);return R(du,du,'el '+(+u[1])+' de '+u[2]);}
+  if(mesIdx>=0)return R(new Date(yM,mesIdx,1),finMes(yM,mesIdx),mesTxt+(yM!==y?' de '+yM:''));
+  if(/\bhoy\b/.test(q))return R(h,h,'hoy');
+  if(/\bayer\b/.test(q)){var ay=new Date(y,m,d-1);return R(ay,ay,'ayer');}
+  if(/(semana pasada|semana anterior)/.test(q)){var lu=new Date(y,m,d-((h.getDay()+6)%7)-7);return R(lu,new Date(lu.getFullYear(),lu.getMonth(),lu.getDate()+6),'la semana pasada');}
+  if(/semana/.test(q)){var l2=new Date(y,m,d-((h.getDay()+6)%7));return R(l2,h,'esta semana');}
+  if(/(mes pasado|mes anterior)/.test(q))return R(new Date(y,m-1,1),finMes(y,m-1),A3_MESES[(m+11)%12]);
+  var un=q.match(/ultimos?\s+(\d{1,3})\s+dias/);if(un)return R(new Date(y,m,d-(+un[1])+1),h,'los ultimos '+un[1]+' dias');
+  if(/(este mes|del mes|en el mes|mes actual)/.test(q))return R(new Date(y,m,1),h,'este mes');
+  if(/(este ano|en el ano|del ano)/.test(q))return R(new Date(y,0,1),h,'este ano');
+  return null;
+}
+function a3Metrica(q){
+  if(/(extra|sobretiempo|horas adicionales)/.test(q))return 'extra';
+  if(/(tarde|retras|impuntual)/.test(q))return 'tarde';
+  if(/(vacacion|permiso|incapacid|ausenc|licencia|compensatorio)/.test(q))return 'ausencias';
+  if(/(alerta|cruzad|celular de otro|fuera de zona)/.test(q))return 'alertas';
+  if(/(horas|trabaj|laborad|jornada)/.test(q))return 'horas';
+  if(/(dias|asistencia|cuantas veces marco|vino|vinieron)/.test(q))return 'dias';
+  if(/(como va|como le va|resumen|desempeno|como esta|que tal)/.test(q))return 'resumen';
+  return '';
+}
+var A3_STOP=('cuantas cuantos cuanto cuanta horas hora hicieron hizo hace hacen trabajaron trabajo trabajado trabajadas laboradas lleva llevan llevamos tiene tienen tuvo tuvieron extra extras tiempo dias dia de del la el los las y e o con en para por que quien quienes como cual cuales mes semana quincena hoy ayer este esta ese esa estos estas pasado pasada anterior primera segunda ultimos ultimas ultimo me dame dime muestrame mostrar ver quiero saber puedes podrias registradas registrado registro marcaron marco marcado llegadas llegada tarde tardes alertas alerta permisos permiso vacaciones incapacidad total totales suma entre desde hasta al a mi mis su sus le les nos lo yo tu ellos ellas personas persona equipo todos todas van va han ha fue fueron hubo hay son es solicitaron pidieron pidio aprobadas aprobada pendientes pendiente reales real jornada jornadas compara comparar comparame comparacion versus vs contra resumen como esta va tal desempeno asistencia vino vinieron cuantas veces y tambien ademas mismo misma ahora ano sobretiempo adicionales hola buenas gracias porfavor favor necesito saber oye una un uno solo ver donde salen sale aparece aparecen detalle detalles').split(' ').concat(A3_MESES);
+var A3_STOPSET={};A3_STOP.forEach(function(w){A3_STOPSET[w]=1;});
+function a3Lista(){return _eqBusq?Object.keys(_eqBusq).map(function(k){var p=_eqBusq[k];return {email:k,nombre:p.nombre,p:p};}):[];}
+function a3Coincide(tok,p){
+  var w=A3_APODOS[tok]||tok,nw=normTxt(p.nombre).split(/\s+/).concat([normTxt(p.email).split('@')[0]]);
+  if(A3_NOMBRE_VISIBLE[p.email]&&normTxt(A3_NOMBRE_VISIBLE[p.email]).split(' ').indexOf(w)>=0)return true;
+  return nw.some(function(x){return x===w||(w.length>=4&&x.indexOf(w)===0)||(w.length>=5&&asisLev(x,w)<=1);});
+}
+// Personas nombradas en la frase, en orden, y nombres que no estan entre las personas que el usuario ve
+function a3Personas(q){
+  var L=a3Lista(),tk=q.split(/[\s,]+/).filter(Boolean),out=[],nada=[],ambig=[];
+  for(var i=0;i<tk.length;){
+    var t=tk[i];
+    if(A3_STOPSET[t]||t.length<3||/^\d/.test(t)){i++;continue;}
+    var c=L.filter(function(p){return a3Coincide(t,p);});
+    if(!c.length){
+      var prev=tk[i-1]||'',next=tk[i+1]||'';
+      if(/^(y|e|con|de|a|vs|versus|contra|entre)$/.test(prev)||next==='y')nada.push(t);
+      i++;continue;
+    }
+    var j=i+1,usado=[t];
+    while(j<tk.length&&!A3_STOPSET[tk[j]]&&tk[j].length>=3){var c2=c.filter(function(p){return a3Coincide(tk[j],p);});if(!c2.length)break;c=c2;usado.push(tk[j]);j++;}
+    if(c.length===1){if(!out.some(function(o){return o.email===c[0].email;}))out.push(c[0]);}
+    else ambig.push({txt:usado.join(' '),c:c.slice(0,6)});
+    i=j;
+  }
+  return {ok:out,nada:nada,ambig:ambig};
+}
+function a3En(e){return A3_MESES.indexOf(String(e).split(' ')[0])>=0?'en '+e:e;}
+function a3H(n){return (Math.round((n||0)*100)/100).toString().replace('.',',')+' h';}
+async function a3Equipo(rango,correos){
+  var u=SCRIPT_URL+'?action=getAsistenteEquipo&email='+encodeURIComponent(currentUser.email)+'&periodo=rango&desde='+rango.desde+'&hasta='+rango.hasta+'&etq='+encodeURIComponent(rango.etq)+(correos&&correos.length?'&personas='+encodeURIComponent(correos.join(',')):'')+'&t='+Date.now();
+  try{var d=await pedirDatos(u);if(d&&d.status==='ok')return d;}catch(e){}
+  return null;
+}
+// Abrir la ficha de la persona ya filtrada al periodo y en la seccion correcta
+function asisVerFicha(email,desde,hasta,seccion){
+  asisToggle();_pv.preset='custom';_pv.fz={desde:desde,hasta:hasta};abrirPersona(email);
+  setTimeout(function(){var a=document.getElementById('pvDesde'),b=document.getElementById('pvHasta');if(a)a.value=desde;if(b)b.value=hasta;},50);
+  var pat={jornadas:/^Jornadas/,solicitudes:/^Solicitudes/,lugares:/^Donde marca/}[seccion];
+  if(pat)setTimeout(function(){irSeccionFicha(pat);},700);
+}
+(function(){var o=window.pvFechas;if(typeof o!=='function')return;window.pvFechas=function(){if(_pv.preset==='custom'&&_pv.fz){var a=document.getElementById('pvDesde'),b=document.getElementById('pvHasta');if(a&&a.value&&b&&b.value&&(a.value!==_pv.fz.desde||b.value!==_pv.fz.hasta))_pv.fz=null;else return _pv.fz;}return o.apply(this,arguments);};
+  var pp=window.pvPreset;if(typeof pp==='function')window.pvPreset=function(p){_pv.fz=null;return pp.apply(this,arguments);};})();
+// Abrir Novedades y solicitudes ya filtrado por tipo, persona y fechas
+function asisVerNov(buscar,tipo,desde,hasta){
+  _ausF.periodo='rango';_ausF.desde=desde;_ausF.hasta=hasta;_ausF.tab=tipo||'todas';_ausF.q=buscar||'';_ausF.estado='todas';_aus=null;
+  asisIr('#tabAusencias');
+}
+function a3Botones(ps,r,met){
+  var bt=[];
+  ps.slice(0,4).forEach(function(p){
+    var n=a3Nom(p).split(' ')[0];
+    if(met==='extra')bt.push(['Horas extra de '+n,"asisVerNov('"+sgE(normTxt(p.nombre).split(' ')[0])+"','Tiempo extra','"+r.desde+"','"+r.hasta+"')"]);
+    else if(met==='ausencias')bt.push(['Novedades de '+n,"asisVerNov('"+sgE(normTxt(p.nombre).split(' ')[0])+"','todas','"+r.desde+"','"+r.hasta+"')"]);
+    else bt.push(['Jornadas de '+n,"asisVerFicha('"+sgE(p.correo)+"','"+r.desde+"','"+r.hasta+"','jornadas')"]);
+  });
+  if(met==='horas'&&ps.some(function(p){return p.teSolic;}))bt.push(['Ver horas extra',"asisVerNov('','Tiempo extra','"+r.desde+"','"+r.hasta+"')"]);
+  return bt;
+}
+function a3Frase(p,met,r){
+  var n='<b>'+sgE(a3Nom(p))+'</b>';
+  if(p.noMarca)return n+': no registra marcas en la app (esta marcado como "no marca"), asi que no tengo horas suyas.';
+  if(met==='extra'){
+    if(!p.teSolic)return n+': no tiene solicitudes de tiempo extra '+sgE(a3En(r.etq))+'.';
+    return n+': <b>'+a3H(p.teAprob)+'</b> extra aprobadas por GH'+(p.teHorasPend?' y '+a3H(p.teHorasPend)+' por aprobar':'')+' ('+asisN(p.teSolic,'solicitud','solicitudes')+').'+
+      '<ul class="asul">'+p.teDet.slice(0,6).map(function(x){return '<li>'+sgE(x.fecha)+' · '+sgE(x.horario)+' · '+a3H(x.horas)+' · '+x.estado+'</li>';}).join('')+'</ul>';
+  }
+  if(met==='tarde')return n+': '+asisN(p.tardes,'llegada tarde','llegadas tarde')+(p.tardes?' (promedio '+Math.round(p.minTarde/p.tardes)+' min'+(p.tardesJust?', '+p.tardesJust+' con permiso ese dia':'')+')':'')+(p.detalleTardes.length?'<ul class="asul">'+p.detalleTardes.map(function(x){return '<li>'+sgE(x)+'</li>';}).join('')+'</ul>':'.');
+  if(met==='ausencias'){var nv=p.novedades.filter(function(x){return x.estado!=='Rechazado';});return n+': '+(nv.length?'<ul class="asul">'+nv.map(function(x){return '<li>'+sgE(x.tipo)+' · '+x.estado+'</li>';}).join('')+'</ul>':'sin vacaciones, permisos ni incapacidades '+sgE(a3En(r.etq))+'.');}
+  if(met==='alertas')return n+': '+asisN(p.alertas,'alerta','alertas')+', '+asisN(p.fueraZona,'marca fuera de zona','marcas fuera de zona')+(p.ajeno?' y '+asisN(p.ajeno,'marca con celular ajeno','marcas con celular ajeno'):'')+'.';
+  if(met==='dias')return n+': marco '+asisN(p.dias,'dia','dias')+' '+sgE(a3En(r.etq))+(p.incompletas?' ('+asisN(p.incompletas,'jornada incompleta','jornadas incompletas')+')':'')+'.';
+  // horas
+  if(!p.dias)return n+': no tiene marcas '+sgE(a3En(r.etq))+'.';
+  return n+': <b>'+a3H(p.horas)+'</b> registradas en '+asisN(p.dias,'dia','dias')+(p.teSolic?', con '+a3H(p.teAprob)+' extra aprobadas'+(p.teHorasPend?' y '+a3H(p.teHorasPend)+' pendientes':''):'')+(p.incompletas?'. Ojo: '+asisN(p.incompletas,'jornada sin entrada o salida no suma','jornadas sin entrada o salida no suman')+' hasta que se corrijan':'')+'.';
+}
+async function a3Responder(t){
+  var q=asisNorm(t),rango=a3Rango(q),met=a3Metrica(q),P=a3Personas(q);
+  var fin=function(h,b){asisEscribiendo(false);asisBot(h,b);};
+  if(ASIS_CONF.test(q))return false; // lo maneja la regla de confidencialidad
+  // Seguir el hilo: "y en noviembre?", "y las extra?", "y diego?"
+  var corta=q.split(' ').length<=6&&/^(y|e|tambien|ahora|y en|y el|y la|y las|y los|y de)\b/.test(q);
+  var personas=P.ok;
+  if(!personas.length&&!P.nada.length&&!P.ambig.length&&_a3.personas.length&&(corta||/\b(el|ella|ellos|ellas|ambos|los dos|las dos|esa persona)\b/.test(q))&&(rango||met))personas=_a3.personas;
+  if(corta&&_a3.metrica&&!met&&(personas.length||rango))met=_a3.metrica;
+  if(corta&&_a3.rango&&!rango&&(personas.length||met))rango=_a3.rango;
+  // Nombre ambiguo: se pregunta cual
+  if(P.ambig.length&&(met||rango)){
+    var a=P.ambig[0];
+    fin('Hay varias personas que coinciden con <b>'+sgE(a.txt)+'</b>. ¿Cual de ellas?',a.c.map(function(c){return [a3Nom({correo:c.email,nombre:c.nombre}),"asisPreguntar('"+sgE((t.replace(new RegExp(a.txt.split(' ')[0],'i'),normTxt(c.nombre).split(' ').slice(0,2).join(' '))).replace(/'/g,''))+"')"];}));
+    return true;
+  }
+  if(!personas.length&&P.nada.length&&met&&!P.ok.length){
+    fin('No encontre a <b>'+sgE(P.nada.map(function(w){return w.charAt(0).toUpperCase()+w.slice(1);}).join(', '))+'</b> entre las personas que '+(rolActual()==='director'?'tienes a cargo':'registran jornada en la app')+'. Revisa el nombre o escribe nombre y apellido.');return true;
+  }
+  // Varias personas o una persona con una metrica concreta
+  if(personas.length&&(met||rango)){
+    met=met||'horas';if(met==='resumen'&&personas.length===1)return false; // el resumen con criterio ya existe
+    if(met==='resumen')met='horas';
+    rango=rango||a3Rango('este mes');
+    var d=await a3Equipo(rango,personas.map(function(p){return p.email;}));
+    if(!d){fin('No pude consultar la informacion en este momento. Intenta de nuevo en un minuto.');return true;}
+    var ps=personas.map(function(p){return d.personas.filter(function(x){return x.correo===p.email;})[0];}).filter(Boolean);
+    if(!ps.length){fin('No tengo informacion de esas personas '+sgE(rango.etq)+' dentro de lo que puedes ver.');return true;}
+    _a3={personas:personas,rango:rango,metrica:met};
+    var h=(ps.length>1?'<b>'+({horas:'Horas registradas',extra:'Horas extra',tarde:'Llegadas tarde',ausencias:'Novedades',alertas:'Alertas',dias:'Dias con marca'}[met]||'Resumen')+' · '+sgE(rango.etq)+'</b> <span style="color:#64748B;font-size:12px">('+a3FechaTxt(rango.desde)+' al '+a3FechaTxt(rango.hasta)+')</span>':'<span style="color:#64748B;font-size:12px">'+sgE(rango.etq)+' · '+a3FechaTxt(rango.desde)+' al '+a3FechaTxt(rango.hasta)+'</span>');
+    h+=ps.map(function(p){return '<div style="margin-top:6px">'+a3Frase(p,met,rango)+'</div>';}).join('');
+    if(ps.length>1&&(met==='horas'||met==='extra')){
+      var tot=ps.reduce(function(s,p){return s+(met==='horas'?p.horas:p.teAprob);},0),totP=ps.reduce(function(s,p){return s+(p.teHorasPend||0);},0);
+      h+='<div class="asnota">Entre '+(ps.length===2?'los dos':'todos')+': '+a3H(tot)+(met==='extra'?' extra aprobadas por GH'+(totP?' y '+a3H(totP)+' por aprobar':''):' registradas')+'.</div>';
+    }
+    if(P.nada.length)h+='<div class="asnota">No encontre a '+sgE(P.nada.map(function(w){return w.charAt(0).toUpperCase()+w.slice(1);}).join(', '))+' entre las personas que registran jornada en la app'+(rolActual()==='director'?' a tu cargo':'')+'.</div>';
+    if(met==='extra')h+='<div class="asnota">Las horas extra son las reales: lo que queda por fuera del turno de ese dia, no el total que la persona escribio.</div>';
+    h+='<div style="margin-top:6px;font-size:12px;color:#64748B">Aca puedes ver de donde salen, ya filtrado:</div>';
+    fin(h,a3Botones(ps,rango,met));
+    return true;
+  }
+  // Totales del equipo: "cuantas horas extra hubo en noviembre"
+  if(!personas.length&&!P.nada.length&&met&&met!=='resumen'&&rango&&/(cuant|total|suma|hubo|hay|cuanto)/.test(q)){
+    var d2=await a3Equipo(rango);if(!d2){fin('No pude consultar la informacion en este momento.');return true;}
+    var L=d2.personas.filter(function(p){return !p.noMarca;}),k={horas:'horas',extra:'teAprob',tarde:'tardes',alertas:'alertas',dias:'dias'}[met];
+    if(!k)return false;
+    var tot2=L.reduce(function(s,p){return s+(p[k]||0);},0),top=L.filter(function(p){return p[k]>0;}).sort(function(a,b){return b[k]-a[k];});
+    _a3={personas:[],rango:rango,metrica:met};
+    var fmt=function(v){return met==='horas'||met==='extra'?a3H(v):String(v);};
+    var h2='<b>'+(d2.alcance==='todos'?'Todo el personal':'Tu equipo')+' · '+sgE(rango.etq)+'</b><br>'+({horas:'Horas registradas',extra:'Horas extra aprobadas',tarde:'Llegadas tarde',alertas:'Alertas',dias:'Dias con marca'}[met])+': <b>'+fmt(tot2)+'</b>';
+    if(met==='extra'){var pend=L.reduce(function(s,p){return s+p.teHorasPend;},0);if(pend)h2+=' y '+a3H(pend)+' por aprobar';}
+    h2+='.'+(top.length?asisListaP(top.slice(0,8),function(p){return fmt(p[k]);}):'');
+    var bt2=met==='extra'?[['Ver en Novedades',"asisVerNov('','Tiempo extra','"+rango.desde+"','"+rango.hasta+"')"]]:[];
+    top.slice(0,2).forEach(function(p){bt2.push(['Detalle de '+a3Nom(p).split(' ')[0],"asisVerFicha('"+sgE(p.correo)+"','"+rango.desde+"','"+rango.hasta+"','"+(met==='extra'?'solicitudes':'jornadas')+"')"]);});
+    fin(h2+'<div style="margin-top:6px;font-size:12px;color:#64748B">Toca un nombre o un boton para ver el detalle ya filtrado.</div>',bt2);
+    return true;
+  }
+  // Conocimiento de la herramienta: como funciona cada cosa y donde se ve
+  for(var i=0;i<A3_SABER.length;i++){if(A3_SABER[i][0].test(q)&&/(como|que es|que significa|donde|para que|cuando se|por que|porque|se puede|puedo|explica|funciona|sirve)/.test(q)){var s=A3_SABER[i];fin(s[1],s[2]?[[s[2][0],"asisIr('"+s[2][1]+"')"]]:null);return true;}}
+  return false;
+}
+var A3_SABER=[
+  [/(tiempo extra|horas extra).*(calcul|cuent|resta|turno)|(calcul|como se cuenta).*(extra)/,'Las horas extra se calculan solas contra el <b>turno de ese dia</b>: primero el cronograma de turnos, si no hay, el horario programado por fechas y, si tampoco, el horario de su contrato. Solo cuenta lo que queda por fuera del turno. Lo que la persona escribio se guarda aparte como "horas declaradas". Si ese dia no tenia turno, cuentan todas las horas.',['Ver Novedades','#tabAusencias']],
+  [/(limite|maximo|tope).*(extra)|(extra).*(limite|maximo|ley)/,'Por ley (Ley 2466 de 2025) el maximo es <b>2 horas extra al dia y 12 a la semana</b>. El sistema avisa en la solicitud cuando se pasa, pero no la bloquea: la decision es del jefe y de Gestion Humana.'],
+  [/(contrato|jornada pactada|horario por contrato)/,'Cada persona tiene un <b>contrato de jornada</b> (Produccion, Operaciones de campo o Administrativos y laboratorio) que define su horario base, incluido si el sabado es laboral. Solo Gestion Humana y el supervisor pueden crear o cambiar contratos y asignarlos, desde Horarios programados, boton Contratos.',['Ir a Horarios','#tabSeguimiento']],
+  [/(horario|turno).*(fecha|rango|semana|temporal)|(programar|subir) (un )?horario/,'En Horarios programados se puede cargar un horario <b>por fechas</b> (desde y hasta), por ejemplo solo para esta semana. Fuera de ese rango vuelve a aplicar el horario del contrato. El cronograma de turnos de Operaciones siempre tiene prioridad.',['Ir a Horarios','#tabSeguimiento']],
+  [/(dias habiles|sabado).*(vacacion|permiso|cuenta)|(vacacion|permiso).*(sabado|dias habiles|como se cuentan)/,'Los dias habiles salen del contrato de cada persona: si su jornada incluye el sabado, el sabado cuenta como habil. Domingos y festivos nunca cuentan. El calculo lo hace el servidor, asi que la app y el panel muestran el mismo numero.'],
+  [/(formato).*(vacacion)|(vacacion).*(formato|firmad)/,'Para pedir vacaciones, la app genera un <b>formato en PDF</b> para firmar por el colaborador, el jefe directo y Gestion Humana. Debe adjuntarse firmado; sin el formato no deja enviar la solicitud. Desde Novedades se puede abrir el formato adjunto.',['Ver Novedades','#tabAusencias']],
+  [/(incapacidad)/,'El colaborador registra la incapacidad desde la app con el soporte medico (obligatorio). Al jefe le llega un aviso informativo y Gestion Humana la valida. El soporte solo lo pueden abrir Gestion Humana y el supervisor.',['Ver Novedades','#tabAusencias']],
+  [/(novedades y solicitudes|donde veo (los )?permisos|donde veo (las )?(vacaciones|incapacidades)|ver (todas )?las (novedades|ausencias))/,'En <b>Novedades y solicitudes</b> ves por pestanas permisos, incapacidades, vacaciones, compensatorios, tiempo extra, festivos y correcciones, con filtros por fechas, estado y persona, y descarga a Excel.',['Ir a Novedades','#tabAusencias']],
+  [/(cierre de quincena|cierre quincenal|liquidar quincena)/,'El cierre de quincena junta por persona dias trabajados, horas extra, festivos, vacaciones, permisos e incapacidades del periodo, con avisos de lo que falta por decidir antes de pagar.'],
+  [/(comunicado)/,'Los comunicados llegan a la app de cada persona y quedan registrados: puedes ver quien ya lo leyo y quien falta por leer.',['Ir a Comunicados','#tabComunicados']],
+  [/(visto|reviso|revisar).*(alerta)|(alerta).*(jefe directo|responsabilidad)/,'Cuando el supervisor revisa una alerta, queda como vista por el, pero <b>sigue abierta para el jefe directo</b>, que mantiene la responsabilidad de gestionarla.',['Ir a Alertas','#tabAlertas']],
+  [/(recordatorio|recordar).*(marcar)|(avisar|avisarle).*(marcar)/,'Desde la asistencia de hoy puedes enviar un recordatorio de marcaje a quien no ha marcado. Para no saturar a nadie, el sistema evita mandar correos repetidos.'],
+  [/(foto).*(obligatori|no quiere|negar|opcional)|(no se quiere tomar la foto)/,'La foto es facultativa: si la persona prefiere no tomarla, la app le deja continuar y el marcaje queda para que lo valide su jefe directo.'],
+  [/(vehiculo|carro|camioneta|gps del carro|velocidad)/,'En Vehiculos y GPS ves los recorridos, el ranking de conduccion, los excesos de velocidad y el detalle carro por carro, con piloto y copiloto.'],
+  [/(festivo trabajado|recargo festivo)/,'Si alguien trabaja un festivo, pide desde la app "Festivo trabajado". Las horas dentro de su turno van como recargo festivo, no como extra.'],
+  [/(compensatorio)/,'El dia compensatorio se pide desde la app y puede ser de varios dias; se cuentan con los dias habiles del contrato de la persona.']
+];
+(function(){
+  var prev=window.asisResponder;
+  window.asisResponder=async function(t){
+    try{if(await a3Responder(t))return;}catch(e){console.error('asistente v3',e);}
+    return prev.apply(this,arguments);
+  };
+  // Saludo y sugerencias segun quien entra
+  var tg=window.asisToggle;
+  window.asisToggle=function(){
+    var nuevo=!document.getElementById('asisPanel');var r=tg.apply(this,arguments);
+    if(nuevo){var b=document.getElementById('asisBody');if(b){b.innerHTML='';
+      var h=new Date().getHours(),sal=h<12?'Buenos dias':(h<19?'Buenas tardes':'Buenas noches'),rol=rolActual(),nom=String(currentUser&&currentUser.nombre||'').split(' ')[0];
+      var alcance=rol==='director'?'de tu equipo':'de todo el personal';
+      var sug=rol==='director'?['Reporte de mi equipo esta quincena','Reporte de horas extra del mes pasado','Resumen de mi equipo esta semana','Quien no ha marcado hoy','Solicitudes por aprobar']:
+        ['Quien no ha marcado hoy','Reporte del mes pasado','Cuantas horas extra hubo esta quincena','Resumen del equipo esta semana','Quien llego tarde este mes','Alertas sin revisar','Como se calculan las horas extra'];
+      asisBot(sal+', <b>'+sgE(nom)+'</b>. Te respondo con la informacion '+alcance+' y te llevo a donde sale, ya filtrada. Puedes preguntarme por varias personas y periodos a la vez, por ejemplo <i>"cuantas horas hicieron Sebas y Diego la quincena pasada"</i> o <i>"horas extra de Arley en noviembre"</i>. Tambien te explico como funciona cualquier parte de la herramienta.',
+        sug.map(function(s){return [s,"asisPreguntar('"+s+"')"];}));}}
+    return r;
+  };
+})();
+
+// ═══ Asistente: reportes descargables del equipo (cada director solo recibe a su equipo) ═══
+var _a3Rep=null;
+function a3ObsTxt(p,etq){try{return asisObs(p,etq).map(function(o){return o[1];}).join(' ');}catch(e){return '';}}
+function asisDescargarReporte(){
+  var R=_a3Rep;if(!R)return;var d=R.d,r=R.rango,P=d.personas.filter(function(p){return !p.noMarca;});
+  var nom=function(p){return a3Nom(p);};
+  var res=[['Persona','Area','Jefe directo','Dias con marca','Horas registradas','Jornadas incompletas','Llegadas tarde','Tardes con permiso','Promedio minutos tarde','Salidas antes de hora','Marcas fuera de zona','Alertas','Marcas con celular ajeno','Horas extra aprobadas GH','Horas extra por aprobar','Solicitudes de extra','Observaciones']];
+  P.forEach(function(p){res.push([nom(p),p.area,p.jefe,p.dias,p.horas,p.incompletas,p.tardes,p.tardesJust,p.tardes?Math.round(p.minTarde/p.tardes):0,p.antes,p.fueraZona,p.alertas,p.ajeno,p.teAprob||0,p.teHorasPend||0,p.teSolic,a3ObsTxt(p,a3En(r.etq))]);});
+  var s=function(k){return P.reduce(function(a,p){return a+(+p[k]||0);},0);};
+  res.push(['TOTAL','','',s('dias'),Math.round(s('horas')*100)/100,s('incompletas'),s('tardes'),s('tardesJust'),'',s('antes'),s('fueraZona'),s('alertas'),s('ajeno'),Math.round(s('teAprob')*100)/100,Math.round(s('teHorasPend')*100)/100,s('teSolic'),'']);
+  var te=[['Persona','Fecha','Horario pedido','Horas extra reales','Estado']];P.forEach(function(p){(p.teDet||[]).forEach(function(x){te.push([nom(p),x.fecha,x.horario,x.horas,x.estado]);});});
+  var ta=[['Persona','Llegada tarde']];P.forEach(function(p){(p.detalleTardes||[]).forEach(function(x){ta.push([nom(p),x]);});});
+  var nv=[['Persona','Tipo','Estado','Detalle']];P.forEach(function(p){(p.novedades||[]).forEach(function(x){nv.push([nom(p),x.tipo,x.estado,x.detalle]);});});
+  var fz=[['Persona','Marca fuera de zona']];P.forEach(function(p){(p.detalleFuera||[]).forEach(function(x){fz.push([nom(p),x]);});});
+  var info=[['Reporte de jornada'],['Alcance',d.alcance==='todos'?'Todo el personal':'Equipo de '+(currentUser&&currentUser.nombre||'')],['Periodo',r.etq+' ('+r.desde+' al '+r.hasta+')'],['Generado',new Date().toLocaleString('es-CO')],['Generado por',currentUser&&currentUser.nombre||''],
+    ['Nota','Las horas extra son las reales (lo que queda por fuera del turno de ese dia). El detalle de llegadas tarde y marcas fuera de zona muestra hasta 6 y 4 casos por persona. No incluye salarios ni datos personales.']];
+  vehDescargarXlsx('Reporte_'+(d.alcance==='todos'?'personal':'equipo')+'_'+r.desde+'_'+r.hasta+'.xlsx',[{nombre:'Resumen',filas:res},{nombre:'Horas extra',filas:te},{nombre:'Llegadas tarde',filas:ta},{nombre:'Novedades',filas:nv},{nombre:'Fuera de zona',filas:fz},{nombre:'Informacion',filas:info}]);
+}
+// ═══ Asistente: reportes con lectura propia (PDF con graficas y Excel). Cada director solo recibe a su equipo ═══
+function a3PrevRango(r){
+  var d1=new Date(r.desde+'T12:00:00'),d2=new Date(r.hasta+'T12:00:00'),fin=new Date(d1.getFullYear(),d1.getMonth()+1,0).getDate();
+  if(d1.getDate()===1){var pm=new Date(d1.getFullYear(),d1.getMonth()-1,1),fpm=new Date(pm.getFullYear(),pm.getMonth()+1,0).getDate(),dd=d2.getMonth()===d1.getMonth()?Math.min(d2.getDate(),fpm):fpm;
+    if(d2.getDate()===15&&d2.getMonth()===d1.getMonth())return {desde:a3Iso(new Date(pm.getFullYear(),pm.getMonth(),16)),hasta:a3Iso(new Date(pm.getFullYear(),pm.getMonth(),fpm)),etq:'la quincena anterior'};
+    return {desde:a3Iso(pm),hasta:a3Iso(new Date(pm.getFullYear(),pm.getMonth(),dd)),etq:(d2.getDate()===fin&&d2.getMonth()===d1.getMonth()?A3_MESES[pm.getMonth()]:'el mismo tramo de '+A3_MESES[pm.getMonth()])};}
+  if(d1.getDate()===16)return {desde:a3Iso(new Date(d1.getFullYear(),d1.getMonth(),1)),hasta:a3Iso(new Date(d1.getFullYear(),d1.getMonth(),15)),etq:'la quincena anterior'};
+  var n=Math.round((d2-d1)/864e5)+1;return {desde:a3Iso(new Date(d1.getTime()-n*864e5)),hasta:a3Iso(new Date(d1.getTime()-864e5)),etq:'el periodo anterior'};
+}
+function a3Focos(q){var f=[];[['extra',/(extra|sobretiempo)/],['tarde',/(tarde|puntual|retras)/],['ausencias',/(vacacion|permiso|incapacid|ausenc|novedad)/],['alertas',/(alerta|zona|seguridad|celular)/],['horas',/(horas trabajad|horas registradas|asistencia|jornada)/]].forEach(function(x){if(x[1].test(q))f.push(x[0]);});return f;}
+function a3Agg(d){
+  var L=(d&&d.personas||[]).filter(function(p){return !p.noMarca;}),s=function(k){return L.reduce(function(a,p){return a+(+p[k]||0);},0);};
+  return {L:L,n:L.length,conMarca:L.filter(function(p){return p.dias;}).length,horas:s('horas'),dias:s('dias'),teAprob:s('teAprob'),tePend:s('teHorasPend'),teSolic:s('teSolic'),tardes:s('tardes'),tardesJust:s('tardesJust'),minTarde:s('minTarde'),incompletas:s('incompletas'),fueraZona:s('fueraZona'),alertas:s('alertas'),ajeno:s('ajeno'),antes:s('antes')};
+}
+function a3Pct(a,b){if(!b)return a?null:0;return Math.round((a-b)/b*100);}
+function a3N1(n){return (Math.round(n*10)/10).toString().replace('.',',');}
+// Lectura con criterio: que paso, que llama la atencion y que hacer
+function a3Lectura(d,dp,r,focos,personas){
+  var A=a3Agg(d),B=dp?a3Agg(dp):null;if(B&&!B.dias&&!B.teSolic&&!B.tardes)B=null;var res=[],hall=[],acc=[],nom=function(p){return a3Nom(p);};
+  var quien=personas&&personas.length?(personas.length===1?nom({correo:personas[0].email,nombre:personas[0].nombre}):personas.length+' personas seleccionadas'):(d.alcance==='todos'?'el personal':'tu equipo');
+  // Cobertura y horas
+  var sinMarca=A.L.filter(function(p){return !p.dias;}),sinExp=sinMarca.filter(function(p){return !p.novedades.some(function(n){return n.estado!=='Rechazado';});});
+  var prom=A.dias?A.horas/A.dias:0;
+  res.push('En '+a3En(r.etq)+', '+quien+' registró '+a3N1(A.horas)+' h en '+A.dias+' jornadas'+(A.dias?' (promedio de '+a3N1(prom)+' h por jornada)':'')+'; '+A.conMarca+' de '+A.n+' personas marcaron al menos un día.'+
+    (B&&B.horas?' Frente a '+B.horas.toFixed(0)+' h de '+(dp.etiqueta||'el periodo anterior')+(Math.abs(a3Pct(A.horas,B.horas))<2?', se mantiene prácticamente igual.':', es '+(a3Pct(A.horas,B.horas)>0?'un aumento':'una baja')+' de '+Math.abs(a3Pct(A.horas,B.horas))+'%.'):''));
+  if(sinExp.length)hall.push({n:3,t:'Sin marcas y sin novedad que lo explique: '+sinExp.slice(0,5).map(nom).join(', ')+(sinExp.length>5?' y '+(sinExp.length-5)+' más':'')+'. Puede ser un olvido de marcaje, un permiso que no se registró o una ausencia; conviene confirmarlo antes del cierre.',f:'horas'});
+  if(prom>10.5)hall.push({n:2,t:'El promedio de '+a3N1(prom)+' h por jornada es alto para jornadas ordinarias; revisar si hay jornadas abiertas o turnos que se están extendiendo sin control.',f:'horas'});
+  if(A.incompletas){hall.push({n:3,t:A.incompletas+' jornadas sin entrada o sin salida. Mientras no se corrijan no suman horas, así que las horas reales del periodo son mayores a las que aparecen.',f:'horas'});acc.push({n:3,t:'Pedir las correcciones de las '+A.incompletas+' jornadas incompletas antes de liquidar.',f:'horas'});}
+  // Horas extra
+  if(A.teSolic){
+    var te=A.L.filter(function(p){return p.teSolic;}).sort(function(a,b){return (b.teAprob+b.teHorasPend)-(a.teAprob+a.teHorasPend);});
+    var totTE=A.teAprob+A.tePend,top=te[0],share=totTE?Math.round((top.teAprob+top.teHorasPend)/totTE*100):0;
+    var dia=[],sem={};A.L.forEach(function(p){(p.teDet||[]).forEach(function(x){if(x.estado==='Rechazada')return;if(x.horas>2)dia.push(nom(p)+' ('+x.fecha+', '+a3N1(x.horas)+' h)');var k=p.correo+'|'+lunesDeIso(x.fecha);sem[k]=(sem[k]||0)+x.horas;});});
+    var semX=Object.keys(sem).filter(function(k){return sem[k]>12;});
+    res.push('Tiempo extra: '+a3N1(A.teAprob)+' h aprobadas por Gestión Humana y '+a3N1(A.tePend)+' h por aprobar, en '+asisN(A.teSolic,'solicitud','solicitudes')+' de '+asisN(te.length,'persona','personas')+'.'+(top&&te.length>1?' '+nom(top)+' concentra el '+share+'% de las horas.':'')+
+      (B&&(B.teAprob+B.tePend)?' Frente a '+a3N1(B.teAprob+B.tePend)+' h del periodo anterior ('+(a3Pct(totTE,B.teAprob+B.tePend)>=0?'+':'')+a3Pct(totTE,B.teAprob+B.tePend)+'%).':''));
+    if(dia.length)hall.push({n:3,t:(dia.length===1?'1 solicitud supera':dia.length+' solicitudes superan')+' el máximo legal de 2 h extra diarias (Ley 2466 de 2025): '+dia.slice(0,4).join('; ')+(dia.length>4?'; y '+(dia.length-4)+' más':'')+'.',f:'extra'});
+    if(semX.length)hall.push({n:3,t:semX.length+' semanas-persona pasan de 12 h extra semanales.',f:'extra'});
+    if(dia.length||semX.length)acc.push({n:3,t:'Revisar la programación de turnos donde se repiten los excesos: si la carga es constante, conviene reforzar el turno o rotar personal en lugar de sostenerlo con horas extra.',f:'extra'});
+    if(A.horas&&totTE/A.horas>0.12)hall.push({n:2,t:'Las horas extra equivalen al '+Math.round(totTE/A.horas*100)+'% de las horas registradas, un nivel que impacta el costo de nómina de forma visible.',f:'extra'});
+    if(share>=50&&te.length>1)hall.push({n:2,t:'La carga extra está concentrada en '+nom(top)+'. Además del costo, hay riesgo de fatiga y de dependencia de una sola persona.',f:'extra'});
+    if(A.tePend)acc.push({n:2,t:'Decidir las '+a3N1(A.tePend)+' h de tiempo extra pendientes para que entren al cierre.',f:'extra'});
+  } else if(focos.indexOf('extra')>=0)res.push('No hay solicitudes de tiempo extra en el periodo.');
+  // Puntualidad
+  if(A.tardes){
+    var pat=A.L.filter(function(p){return p.tardes-p.tardesJust>=3;});
+    res.push('Puntualidad: '+asisN(A.tardes,'llegada tarde','llegadas tarde')+' ('+(A.tardesJust?A.tardesJust+' con permiso ese día, ':'')+'promedio de '+Math.round(A.minTarde/A.tardes)+' min).'+(B&&B.tardes?' En el periodo anterior fueron '+B.tardes+'.':''));
+    if(pat.length){hall.push({n:2,t:'Patrón de llegadas tarde sin permiso (3 o más): '+pat.map(function(p){return nom(p)+' ('+(p.tardes-p.tardesJust)+')';}).join(', ')+'.',f:'tarde'});acc.push({n:2,t:'Tener una conversación de seguimiento con '+pat.slice(0,3).map(nom).join(', ')+' y dejarla registrada.',f:'tarde'});}
+  } else res.push('Puntualidad: no hubo llegadas tarde en el periodo.');
+  // Novedades
+  var nv={};A.L.forEach(function(p){p.novedades.forEach(function(n){if(n.estado!=='Rechazado')nv[n.tipo]=(nv[n.tipo]||0)+1;});});
+  var nvK=Object.keys(nv);if(nvK.length)res.push('Novedades: '+nvK.map(function(k){return nv[k]+' '+k.toLowerCase();}).join(', ')+'.');
+  var nvP=A.L.reduce(function(a,p){return a+p.novedades.filter(function(n){return n.estado==='Pendiente';}).length;},0);
+  if(nvP)acc.push({n:2,t:'Hay '+nvP+' novedades pendientes de decisión.',f:'ausencias'});
+  // Seguridad del marcaje
+  if(A.ajeno){hall.push({n:3,t:A.ajeno+' marcas hechas con un celular que no es de la persona. Es el indicador más sensible de suplantación.',f:'alertas'});acc.push({n:3,t:'Revisar las marcas con celular ajeno y confirmar con cada persona.',f:'alertas'});}
+  if(A.fueraZona){hall.push({n:1,t:A.fueraZona+' marcas fuera de los lugares autorizados. Si corresponden a sitios de trabajo legítimos, autorizarlos evita alertas repetidas.',f:'alertas'});}
+  if(!hall.length)hall.push({n:0,t:'No encontré focos críticos: el periodo se ve ordenado.',f:''});
+  var pri=function(x){return (focos.indexOf(x.f)>=0?10:0)+x.n;};
+  hall.sort(function(a,b){return pri(b)-pri(a);});acc.sort(function(a,b){return pri(b)-pri(a);});
+  if(focos.length){var orden=['horas','extra','tarde','ausencias','alertas'];res.sort(function(a,b){var fa=/^Tiempo extra/.test(a)?'extra':/^Puntualidad/.test(a)?'tarde':/^Novedades/.test(a)?'ausencias':'horas',fb=/^Tiempo extra/.test(b)?'extra':/^Puntualidad/.test(b)?'tarde':/^Novedades/.test(b)?'ausencias':'horas';return (focos.indexOf(fb)>=0)-(focos.indexOf(fa)>=0)||orden.indexOf(fa)-orden.indexOf(fb);});}
+  return {A:A,B:B,res:res,hall:hall,acc:acc.slice(0,5)};
+}
+function lunesDeIso(f){var d=new Date(String(f).slice(0,10)+'T12:00:00');if(isNaN(d))return f;d.setDate(d.getDate()-((d.getDay()+6)%7));return a3Iso(d);}
+function a3CargarPdf(){return new Promise(function(res,rej){if(window.jspdf&&window.jspdf.jsPDF)return res(window.jspdf.jsPDF);var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=function(){window.jspdf?res(window.jspdf.jsPDF):rej();};s.onerror=rej;document.head.appendChild(s);});}
+async function asisDescargarPdf(){
+  var R=_a3Rep;if(!R)return;showToast('Armando el PDF...');
+  var J;try{J=await a3CargarPdf();}catch(e){showToast('No se pudo cargar el generador de PDF. Revisa la conexión.');return;}
+  var doc=new J({unit:'mm',format:'letter'}),W=215.9,H=279.4,M=14,CW=W-2*M,y=0;
+  var C={brand:[10,61,71],ink:[15,23,42],sub:[100,116,139],line:[226,232,240],a:[14,116,144],b:[245,158,11],red:[185,28,28],amb:[180,83,9],ok:[4,120,87],bg:[248,250,252]};
+  var col=function(c,t){doc[t||'setTextColor'](c[0],c[1],c[2]);};
+  var d=R.d,r=R.rango,lec=R.lec,A=lec.A,B=lec.B,nom=function(p){return a3Nom(p);};
+  var alc=R.personas&&R.personas.length?R.personas.map(function(p){return a3Nom({correo:p.email,nombre:p.nombre});}).join(', '):(d.alcance==='todos'?'Todo el personal':'Equipo de '+(currentUser&&currentUser.nombre||''));
+  var logo=(document.getElementById('amg-logo-b64')||{}).src||'';
+  function cab(primera){
+    if(primera){col(C.brand,'setFillColor');doc.rect(0,0,W,38,'F');
+      if(logo){try{doc.setFillColor(255,255,255);doc.roundedRect(M,7,40,21,2,2,'F');doc.addImage(logo,'PNG',M+1.5,8,37,19);}catch(e){}}
+      doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text('Reporte de jornada',M+46,15);
+      doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.text(doc.splitTextToSize(alc,CW-46)[0],M+46,21.5);
+      doc.text('Periodo: '+r.etq+' ('+a3FechaTxt(r.desde)+' al '+a3FechaTxt(r.hasta)+')',M+46,27);if(R.focos.length)doc.text('Foco del reporte: '+R.focos.map(function(f){return {extra:'horas extra',tarde:'puntualidad',ausencias:'novedades',alertas:'seguridad del marcaje',horas:'horas trabajadas'}[f];}).join(', '),M+46,32);
+      y=46;}
+    else{col(C.brand);doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.text('Reporte de jornada · '+r.etq,M,10);col(C.sub);doc.setFont('helvetica','normal');doc.text(doc.splitTextToSize(alc,90)[0],W-M,10,{align:'right'});col(C.line,'setDrawColor');doc.setLineWidth(.3);doc.line(M,12.5,W-M,12.5);y=19;}
+  }
+  function need(h){if(y+h>H-16){doc.addPage();cab(false);}}
+  function titulo(t,h){y+=2.5;need(10+(h||20));col(C.brand);doc.setFont('helvetica','bold');doc.setFontSize(12.5);doc.text(t,M,y);col(C.b,'setFillColor');doc.rect(M,y+1.6,14,.9,'F');y+=7.5;}
+  function parrafo(t,sz,c){doc.setFont('helvetica','normal');doc.setFontSize(sz||9.5);col(c||C.ink);var ls=doc.splitTextToSize(t,CW);need(ls.length*4.4+1);doc.text(ls,M,y);y+=ls.length*4.4+2;}
+  function vinetas(items,colorFn){doc.setFontSize(9.3);items.forEach(function(it){var ls=doc.splitTextToSize(it.t,CW-6);need(ls.length*4.3+2);var c=colorFn?colorFn(it):C.brand;col(c,'setFillColor');doc.circle(M+1.5,y-1.2,1.1,'F');doc.setFont('helvetica','normal');col(C.ink);doc.text(ls,M+5,y);y+=ls.length*4.3+1.8;});y+=1;}
+  function delta(a,b,inv){if(b===null||b===undefined)return null;var p=a3Pct(a,b);if(p===null)return {t:'nuevo',c:C.sub};if(p===0)return {t:'igual que antes',c:C.sub};var bueno=inv?p<0:p>0;return {t:(p>0?'+':'')+p+'% vs anterior',c:bueno?C.ok:C.red};}
+  cab(true);
+  // KPIs
+  var K=[[A.conMarca+'/'+A.n,'Personas con marcas',null],[a3N1(A.horas)+' h','Horas registradas',B?delta(A.horas,B.horas):null],[A.dias?a3N1(A.horas/A.dias)+' h':'0 h','Promedio por jornada',null],
+    [a3N1(A.teAprob)+' h','Extra aprobadas GH',B?delta(A.teAprob,B.teAprob,true):null],[a3N1(A.tePend)+' h','Extra por aprobar',null],[String(A.tardes),'Llegadas tarde',B?delta(A.tardes,B.tardes,true):null]];
+  var tw=(CW-8)/3;K.forEach(function(k,i){var x=M+(i%3)*(tw+4),yy=y+Math.floor(i/3)*22;col(C.bg,'setFillColor');col(C.line,'setDrawColor');doc.setLineWidth(.3);doc.roundedRect(x,yy,tw,19,2,2,'FD');
+    col(C.ink);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text(k[0],x+4,yy+8.5);doc.setFont('helvetica','normal');doc.setFontSize(8.2);col(C.sub);doc.text(k[1],x+4,yy+13.5);
+    if(k[2]){col(k[2].c);doc.setFontSize(7.6);doc.text(k[2].t,x+4,yy+17.2);}});
+  y+=46;
+  titulo('Lectura del asistente',30);lec.res.forEach(function(t){parrafo(t);});
+  titulo('Lo que más llama la atención',20);vinetas(lec.hall,function(h){return h.n>=3?C.red:h.n===2?C.amb:h.n===1?C.a:C.ok;});
+  if(lec.acc.length){titulo('Qué recomiendo hacer',20);vinetas(lec.acc.map(function(a,i){return {t:(i+1)+'. '+a.t};}),function(){return C.brand;});}
+  // Graficas
+  function barras(tit,items,series,unidad,nota){
+    items=items.filter(function(it){return series.some(function(s){return (it[s.k]||0)>0;});}).slice(0,14);if(!items.length)return;
+    var hh=14+items.length*6.6+(nota?6:0);titulo(tit,hh);
+    var lx=M+44,bw=CW-44-22,max=Math.max.apply(null,items.map(function(it){return series.reduce(function(a,s){return a+(it[s.k]||0);},0);}))||1;
+    if(series.length>1){var lgx=M;series.forEach(function(s){col(s.c,'setFillColor');doc.roundedRect(lgx,y-2.6,3,3,.6,.6,'F');col(C.sub);doc.setFontSize(8);doc.text(s.l,lgx+4.5,y);lgx+=doc.getTextWidth(s.l)+12;});y+=4.5;}
+    items.forEach(function(it){col(C.ink);doc.setFontSize(8.3);doc.setFont('helvetica','normal');doc.text(doc.splitTextToSize(it.l,42)[0],M,y+3.4);
+      var x=lx,tot=0;series.forEach(function(s,si){var v=it[s.k]||0;if(!v)return;var w=Math.max(.8,v/max*bw);col(s.c,'setFillColor');doc.roundedRect(x,y,w,4.6,1,1,'F');x+=w+.6;tot+=v;});
+      col(C.sub);doc.setFontSize(7.8);doc.text(unidad==='h'?a3N1(tot)+' h':String(tot),x+1.5,y+3.4);y+=6.6;});
+    if(nota){col(C.sub);doc.setFontSize(7.6);doc.text(doc.splitTextToSize(nota,CW),M,y+2);y+=6;}
+    y+=3;
+  }
+  var L=A.L.slice(),orden=R.focos.length?R.focos:['horas','extra','tarde'];
+  var graf={
+    horas:function(){barras('Horas registradas por persona',L.sort(function(a,b){return b.horas-a.horas;}).map(function(p){return {l:nom(p),h:p.horas};}),[{k:'h',c:C.a,l:'Horas'}],'h','Solo suman las jornadas con entrada y salida.');},
+    extra:function(){barras('Horas extra por persona',L.sort(function(a,b){return (b.teAprob+b.teHorasPend)-(a.teAprob+a.teHorasPend);}).map(function(p){return {l:nom(p),a:p.teAprob,b:p.teHorasPend};}),[{k:'a',c:C.a,l:'Aprobadas por GH'},{k:'b',c:C.b,l:'Por aprobar'}],'h','Horas reales: lo que queda por fuera del turno de ese día.');
+      var porF={};L.forEach(function(p){(p.teDet||[]).forEach(function(x){if(x.estado!=='Rechazada')porF[x.fecha]=(porF[x.fecha]||0)+x.horas;});});
+      var fs=Object.keys(porF).sort();if(fs.length>=2){var hh=58;titulo('Horas extra por día',hh);var x0=M+8,bw=CW-10,mx=Math.max.apply(null,fs.map(function(f){return porF[f];}))||1,ch=38,step=bw/fs.length,yb=y+ch;
+        col(C.line,'setDrawColor');doc.setLineWidth(.2);[0,.5,1].forEach(function(t){doc.line(x0,yb-ch*t,x0+bw,yb-ch*t);col(C.sub);doc.setFontSize(7);doc.text(a3N1(mx*t),x0-1.5,yb-ch*t+1,{align:'right'});});
+        if(mx>2){var y2=yb-ch*2/mx;col(C.red,'setDrawColor');doc.setLineDashPattern([1,1],0);doc.line(x0,y2,x0+bw,y2);doc.setLineDashPattern([],0);col(C.red);doc.setFontSize(7);doc.text('2 h',x0+bw,y2-1,{align:'right'});}
+        fs.forEach(function(f,i){var v=porF[f],h=v/mx*ch;col(C.a,'setFillColor');doc.roundedRect(x0+i*step+step*.18,yb-h,step*.64,h,.8,.8,'F');if(fs.length<=16||i%2===0){col(C.sub);doc.setFontSize(6.6);var p=f.split('-');doc.text(p[2]+'/'+p[1],x0+i*step+step/2,yb+3.6,{align:'center'});}});
+        y=yb+8;col(C.sub);doc.setFontSize(7.6);doc.text('Suma de horas extra (aprobadas y por aprobar) de todas las personas según la fecha trabajada. La línea roja marca el límite diario de una persona.',M,y);y+=6;}},
+    tarde:function(){barras('Llegadas tarde por persona',L.sort(function(a,b){return b.tardes-a.tardes;}).map(function(p){return {l:nom(p),s:p.tardes-p.tardesJust,c:p.tardesJust};}),[{k:'s',c:C.red,l:'Sin permiso'},{k:'c',c:[148,163,184],l:'Con permiso ese día'}],'n');},
+    alertas:function(){barras('Seguridad del marcaje',L.sort(function(a,b){return (b.fueraZona+b.ajeno)-(a.fueraZona+a.ajeno);}).map(function(p){return {l:nom(p),f:p.fueraZona,j:p.ajeno};}),[{k:'f',c:C.b,l:'Fuera de zona'},{k:'j',c:C.red,l:'Celular ajeno'}],'n');},
+    ausencias:function(){}
+  };
+  var hechas={};orden.concat(['horas','extra','tarde','alertas']).forEach(function(k){if(!hechas[k]&&graf[k]){hechas[k]=1;graf[k]();}});
+  // Comparativo
+  if(B){titulo('Comparativo con '+(R.dp&&R.dp.etiqueta||'el periodo anterior'),40);
+    var rows=[['Horas registradas',a3N1(A.horas),a3N1(B.horas),A.horas,B.horas,0],['Jornadas',String(A.dias),String(B.dias),A.dias,B.dias,0],['Extra aprobadas GH',a3N1(A.teAprob),a3N1(B.teAprob),A.teAprob,B.teAprob,1],['Extra por aprobar',a3N1(A.tePend),a3N1(B.tePend),A.tePend,B.tePend,1],['Llegadas tarde',String(A.tardes),String(B.tardes),A.tardes,B.tardes,1],['Jornadas incompletas',String(A.incompletas),String(B.incompletas),A.incompletas,B.incompletas,1],['Marcas fuera de zona',String(A.fueraZona),String(B.fueraZona),A.fueraZona,B.fueraZona,1]];
+    var cx=[M,M+70,M+105,M+140];col(C.brand,'setFillColor');doc.rect(M,y-4,CW,6.5,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(8.5);['Indicador','Este periodo','Anterior','Cambio'].forEach(function(t,i){doc.text(t,cx[i]+2,y);});y+=6;
+    doc.setFont('helvetica','normal');rows.forEach(function(rw,i){if(i%2){col(C.bg,'setFillColor');doc.rect(M,y-4,CW,6,'F');}col(C.ink);doc.text(rw[0],cx[0]+2,y);doc.text(rw[1],cx[1]+2,y);doc.text(rw[2],cx[2]+2,y);var dl=delta(rw[3],rw[4],rw[5]);if(dl){col(dl.c);doc.text(dl.t.replace(' vs anterior',''),cx[3]+2,y);}y+=6;});y+=4;}
+  // Detalle por persona
+  var det=A.L.slice().sort(function(a,b){return asisObs(b,'').filter(function(o){return o[0]==='mal';}).length-asisObs(a,'').filter(function(o){return o[0]==='mal';}).length||b.horas-a.horas;});
+  if(det.length){need(60);titulo('Detalle por persona',40);y+=3;
+    det.forEach(function(p){
+      var obs=asisObs(p,a3En(r.etq)),te=(p.teDet||[]).filter(function(x){return x.estado!=='Rechazada';});
+      var lsObs=obs.map(function(o){return doc.splitTextToSize(o[1],CW-12);}),hObs=lsObs.reduce(function(a,l){return a+l.length*4+1;},0);
+      var h=16+hObs+(te.length?7+Math.min(te.length,8)*4.6:0)+4;need(h);
+      col(C.line,'setDrawColor');doc.setLineWidth(.3);doc.roundedRect(M,y-4,CW,h,2,2,'S');
+      col(C.ink);doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.text(nom(p),M+4,y+1.5);doc.setFont('helvetica','normal');doc.setFontSize(8);col(C.sub);doc.text([p.area,p.jefe?'Jefe: '+p.jefe:''].filter(Boolean).join('   ·   '),W-M-4,y+1.5,{align:'right'});
+      y+=6.5;col(C.ink);doc.setFontSize(8.5);doc.text(p.dias+' días con marca   ·   '+a3N1(p.horas)+' h registradas   ·   '+p.tardes+' tardes   ·   '+a3N1(p.teAprob)+' h extra aprobadas'+(p.teHorasPend?' + '+a3N1(p.teHorasPend)+' por aprobar':'')+'   ·   '+p.incompletas+' incompletas',M+4,y);y+=5.5;
+      lsObs.forEach(function(ls,i){var c=obs[i][0]==='mal'?C.red:obs[i][0]==='reg'?C.amb:C.ok;col(c,'setFillColor');doc.circle(M+6,y-1.1,.9,'F');col(C.ink);doc.setFontSize(8.3);doc.text(ls,M+9,y);y+=ls.length*4+1;});
+      if(te.length){y+=1;col(C.sub);doc.setFont('helvetica','bold');doc.setFontSize(7.8);doc.text('Horas extra',M+6,y);doc.text('Horario',M+40,y);doc.text('Horas reales',M+80,y);doc.text('Estado',M+110,y);doc.setFont('helvetica','normal');y+=4.6;
+        te.slice(0,8).forEach(function(x){col(C.ink);doc.setFontSize(8);doc.text(String(x.fecha),M+6,y);doc.text(String(x.horario),M+40,y);col(x.horas>2?C.red:C.ink);doc.text(a3N1(x.horas)+' h'+(x.horas>2?'  (más de 2 h)':''),M+80,y);col(C.ink);doc.text(x.estado,M+110,y);y+=4.6;});}
+      y+=10;});
+  }
+  // Pie de pagina
+  var np=doc.getNumberOfPages();for(var i=1;i<=np;i++){doc.setPage(i);col(C.sub);doc.setFontSize(7.4);doc.text('Generado por '+(currentUser&&currentUser.nombre||'')+' el '+new Date().toLocaleDateString('es-CO')+'   ·   Uso interno: no incluye salarios ni datos personales',M,H-8);doc.text('Página '+i+' de '+np,W-M,H-8,{align:'right'});}
+  doc.setProperties({title:'Reporte de jornada '+r.etq,author:'Hector Solorzano',creator:'Panel AMG de Colombia',subject:alc});
+  doc.save('Reporte_'+(d.alcance==='todos'?'personal':'equipo')+'_'+r.desde+'_'+r.hasta+'.pdf');
+}
+(function(){
+  var prev=window.asisResponder;
+  window.asisResponder=async function(t){
+    var q=asisNorm(t);
+    if(/(reporte|informe|exporta|descarga|excel|pdf|consolidado)/.test(q)&&!ASIS_CONF.test(q)&&!/(vehiculo|carro|gps)/.test(q)){
+      try{
+        var rango=a3Rango(q)||a3Rango('este mes'),P=a3Personas(q),focos=a3Focos(q),fin=function(h,b){asisEscribiendo(false);asisBot(h,b);};
+        var correos=P.ok.map(function(p){return p.email;}),pr=a3PrevRango(rango);
+        var rs=await Promise.all([a3Equipo(rango,correos),a3Equipo(pr,correos)]),d=rs[0],dp=rs[1];
+        if(!d){fin('No pude armar el reporte en este momento. Intenta de nuevo en un minuto.');return;}
+        if(dp&&pr)dp.etiqueta=pr.etq;
+        var L=d.personas.filter(function(p){return !p.noMarca;});
+        if(!L.length){fin('No hay personas con información '+sgE(a3En(rango.etq))+' dentro de lo que puedes ver.');return;}
+        var lec=a3Lectura(d,dp,rango,focos,P.ok);
+        _a3Rep={d:d,dp:dp,rango:rango,lec:lec,focos:focos,personas:P.ok};_a3={personas:P.ok,rango:rango,metrica:focos[0]||'horas'};
+        var A=lec.A,h='<b>Reporte '+(P.ok.length?'de '+P.ok.map(function(p){return sgE(a3Nom({correo:p.email,nombre:p.nombre}).split(' ')[0]);}).join(', '):(d.alcance==='todos'?'de todo el personal':'de tu equipo'))+' · '+sgE(rango.etq)+'</b> <span style="color:#64748B;font-size:12px">('+a3FechaTxt(rango.desde)+' al '+a3FechaTxt(rango.hasta)+')</span>'+
+          '<div class="askpis"><span><b>'+A.conMarca+'/'+A.n+'</b>con marcas</span><span><b>'+a3H(A.horas)+'</b>registradas</span><span><b>'+A.tardes+'</b>tardes</span><span><b>'+a3H(A.teAprob)+'</b>extra aprobadas</span></div>'+
+          '<div style="margin-top:6px">'+sgE(lec.res[0])+'</div>'+
+          '<div style="margin-top:6px;font-weight:700">Lo que más llama la atención:</div><ul class="asul asobs">'+lec.hall.slice(0,3).map(function(x){return '<li class="'+(x.n>=3?'mal':x.n?'reg':'bien')+'">'+sgE(x.t)+'</li>';}).join('')+'</ul>'+
+          (lec.acc.length?'<div style="font-weight:700">Qué recomiendo:</div><ul class="asul">'+lec.acc.slice(0,3).map(function(x){return '<li>'+sgE(x.t)+'</li>';}).join('')+'</ul>':'')+
+          '<div style="margin-top:6px;font-size:12px;color:#64748B">El PDF trae la lectura completa, gráficas'+(lec.B?', comparativo con '+sgE(pr.etq):'')+' y el detalle por persona. El Excel trae los datos para trabajarlos.</div>';
+        var bt=[['Descargar PDF','asisDescargarPdf()'],['Descargar Excel','asisDescargarReporte()']];
+        if(A.teSolic)bt.push(['Ver horas extra',"asisVerNov('','Tiempo extra','"+rango.desde+"','"+rango.hasta+"')"]);
+        fin(h,bt);return;
+      }catch(e){console.error('reporte asistente',e);}
+    }
+    return prev.apply(this,arguments);
+  };
+})();
+
 
 </script>
 </body>
