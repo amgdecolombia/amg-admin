@@ -11311,6 +11311,249 @@ async function asisDescargarPdf(){
 })();
 
 
+
+// ═══ Reporte de horarios y cronograma (Gestion Humana y supervisor) ═══
+// Toma lo que suben los directores (cronograma de turnos y horarios programados por semana o rango) y el contrato
+// de cada persona, y arma la semana tal como se ve en el cronograma: una fila por persona, una columna por dia.
+var _hrep=null;
+function hrepPuede(){var r=rolActual();return r==='master'||r==='supervisor';}
+function hrepIso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function hrepFestivos(y){
+  var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mes=Math.floor((h+l-7*m+114)/31),dia=((h+l-7*m+114)%31)+1;
+  var pas=new Date(y,mes-1,dia,12),out={};
+  var add=function(dt){out[hrepIso(dt)]=1;},lun=function(mm,dd){var t=new Date(y,mm,dd,12);while(t.getDay()!==1)t.setDate(t.getDate()+1);add(t);},rel=function(n,mover){var t=new Date(pas);t.setDate(t.getDate()+n);if(mover)while(t.getDay()!==1)t.setDate(t.getDate()+1);add(t);};
+  [[0,1],[4,1],[6,20],[7,7],[11,8],[11,25]].forEach(function(x){add(new Date(y,x[0],x[1],12));});
+  [[0,6],[2,19],[5,29],[7,15],[9,12],[10,1],[10,11]].forEach(function(x){lun(x[0],x[1]);});
+  rel(-3);rel(-2);rel(43,true);rel(64,true);rel(71,true);
+  return out;
+}
+function hrepMin(t){var m=String(t||'').match(/^(\d{1,2}):(\d{2})/);return m?(+m[1])*60+(+m[2]):null;}
+// Horario de una persona en un dia: cronograma, luego horario de esa semana, luego contrato, luego horario habitual
+function hrepCelda(email,iso,dow,D){
+  var lun=lunesISO(iso),t=D.turnos[email+'|'+lun];
+  if(t&&t.dias[dow]){var pt=partirTurnoCli(t.dias[dow]),cod=normTurnoCliente(pt.codigo)||pt.codigo,cat=D.cat[cod]||{},h=horasTurnoCliente(t.dias[dow],dow);
+    var hh=({'T Dia':'07:00 a 17:00','T Noche':'19:00 a 05:00'})[cod]||(cod==='J Ordinaria'?['07:00 a 16:00','07:00 a 16:00','07:00 a 16:00','07:00 a 16:00','07:00 a 13:00','08:00 a 12:00',''][dow]:'');
+    return {txt:cat.label||cod,sub:hh+(pt.almuerzo==='no'?' · sin almuerzo':''),h:h,bg:cat.color||'#FFFFFF',fg:cat.texto||'#1B2A32',fuente:'Cronograma',por:t.por,act:t.actualizado};}
+  var hs=D.horSem[email+'|'+lun],hb=D.horBase[email],ctr=D.ctrDe[email]?D.contratos[D.ctrDe[email]]:null,src=null,fuente='',alm=0;
+  if(hs&&(hs.dias[dow].e||hs.dias[dow].s)){src=hs.dias[dow];fuente='Horario de la semana';}
+  else if(hs&&hs.dias.some(function(x){return x.e;})&&!ctr&&!hb){src={e:'',s:''};fuente='Horario de la semana';}
+  else if(ctr){src=ctr.dias[dow];fuente='Contrato '+D.ctrDe[email];alm=ctr.almuerzo||0;}
+  else if(hb){src=hb.dias[dow];fuente='Horario habitual';}
+  if(!src)return {txt:'Sin horario',sub:'',h:0,bg:'#FFFFFF',fg:'#9CA3AF',fuente:''};
+  if(!src.e||!src.s)return {txt:'Descanso',sub:'',h:0,bg:'#EEF0F2',fg:'#4B5563',fuente:fuente,por:(hs&&fuente==='Horario de la semana')?hs.por:'',act:hs?hs.actualizado:''};
+  var a=hrepMin(src.e),b=hrepMin(src.s),m=b-a;if(m<0)m+=1440;if(!alm&&!/^Contrato/.test(fuente)&&m>360)alm=60;
+  return {txt:src.e+' a '+src.s,sub:fuente==='Horario de la semana'?'horario de la semana':(/^Contrato/.test(fuente)?'contrato':'habitual'),h:Math.round((m-alm)/60*100)/100,bg:fuente==='Horario de la semana'?'#FEF3C7':'#E0F2F1',fg:'#0F2E33',fuente:fuente,por:(fuente==='Horario de la semana'&&hs)?hs.por:'',act:(fuente==='Horario de la semana'&&hs)?hs.actualizado:''};
+}
+async function hrepCargar(){
+  var r=await Promise.all([pedirDatos(SCRIPT_URL+'?action=getTurnos&email='+encodeURIComponent(currentUser.email)+'&t='+Date.now()),pedirDatos(SCRIPT_URL+'?action=getHorarios&email='+encodeURIComponent(currentUser.email)+'&t='+Date.now())]);
+  var T=r[0],H=r[1];if(!T||T.status!=='ok'||!H||H.status!=='ok')throw new Error('No se pudo leer el cronograma o los horarios.');
+  var D={turnos:{},cat:{},horSem:{},horBase:{},contratos:H.contratos||{},ctrDe:{},emps:[]};
+  (T.turnos||[]).forEach(function(t){D.turnos[t.email+'|'+t.semana]=t;});
+  (T.catalogo||[]).forEach(function(c){D.cat[c.codigo]=c;});
+  (H.horarios||[]).forEach(function(h){if(h.semana)D.horSem[h.email+'|'+h.semana]=h;else D.horBase[h.email]=h;});
+  (H.empleados||[]).forEach(function(e){if(e.contrato)D.ctrDe[e.email]=e.contrato;});
+  D.emps=(T.empleados||[]).filter(function(e){return !/^pruebas/i.test(e.nombre);}).map(function(e){return {email:e.email,nombre:e.nombre,area:e.area,jefe:e.jefeNombre||'Sin jefe asignado',jefeEmail:e.jefe,noMarca:e.noMarca};});
+  return D;
+}
+function hrepSemanas(desde,hasta){var out=[],l=new Date(lunesISO(desde)+'T12:00:00'),f=new Date(hasta+'T12:00:00');while(l<=f){out.push(hrepIso(l));l.setDate(l.getDate()+7);}return out;}
+function hrepArmar(D,desde,hasta,jefe,soloCron){
+  var fest={};[+desde.slice(0,4),+hasta.slice(0,4)].forEach(function(y){Object.assign(fest,hrepFestivos(y));});
+  var emps=D.emps.filter(function(e){return !jefe||e.jefeEmail===jefe;}).sort(function(a,b){return a.jefe.localeCompare(b.jefe)||a.nombre.localeCompare(b.nombre);});
+  return hrepSemanas(desde,hasta).map(function(lun){
+    var dias=[];for(var i=0;i<7;i++){var d=new Date(lun+'T12:00:00');d.setDate(d.getDate()+i);var iso=hrepIso(d);dias.push({iso:iso,dentro:iso>=desde&&iso<=hasta,fest:!!fest[iso],dd:d.getDate(),mm:d.getMonth()});}
+    var filas=emps.map(function(e){var cel=dias.map(function(x,i){return x.dentro?hrepCelda(e.email,x.iso,i,D):null;});
+      var enCron=!!D.turnos[e.email+'|'+lun],tot=cel.reduce(function(s,c){return s+(c?c.h:0);},0),por=(D.turnos[e.email+'|'+lun]||{}).por||'',act=(D.turnos[e.email+'|'+lun]||{}).actualizado||'';
+      if(!por){var hs=D.horSem[e.email+'|'+lun];if(hs){por=hs.por;act=hs.actualizado;}}
+      return {e:e,cel:cel,enCron:enCron,tot:Math.round(tot*100)/100,por:por,act:act};}).filter(function(f){return !soloCron||f.enCron;});
+    return {lun:lun,dias:dias,filas:filas};
+  });
+}
+function abrirReporteHorarios(){
+  if(!hrepPuede()){showToast('Este reporte es para Gestion Humana y el supervisor.');return;}
+  var m=document.getElementById('hrepModal');if(m)m.remove();
+  m=document.createElement('div');m.id='hrepModal';m.style.cssText='display:flex;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10050;align-items:center;justify-content:center;padding:16px';
+  var hoy=new Date(),l=lunesISO(hrepIso(hoy)),dom=new Date(l+'T12:00:00');dom.setDate(dom.getDate()+6);
+  var jefes={};(_hrep&&_hrep.emps||[]).forEach(function(e){if(e.jefeEmail)jefes[e.jefeEmail]=e.jefe;});
+  var st='padding:9px 11px;border:1.5px solid #E5E7EB;border-radius:9px;font-family:inherit;font-size:13px;width:100%;box-sizing:border-box';
+  m.innerHTML='<div style="background:#fff;border-radius:16px;max-width:520px;width:100%;overflow:hidden">'+
+    '<div style="background:#0A3D47;color:#fff;padding:14px 18px;font-weight:800;display:flex;justify-content:space-between;align-items:center">Reporte de horarios y cronograma<button onclick="document.getElementById(\'hrepModal\').remove()" style="border:none;background:rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-family:inherit">Cerrar</button></div>'+
+    '<div style="padding:16px;display:grid;gap:12px;font-size:13px">'+
+    '<div style="color:#4B5563">Arma la semana de cada persona como se ve en el cronograma: el turno que subio su director y, si no tiene, el horario programado o el de su contrato.</div>'+
+    '<label>Periodo<select id="hrepPer" style="'+st+'" onchange="hrepPerCambio()"><option value="esta">Esta semana</option><option value="sig">Semana siguiente</option><option value="ant">Semana pasada</option><option value="mes">Este mes</option><option value="custom">Personalizado</option></select></label>'+
+    '<div id="hrepFechas" style="display:none;gap:8px;grid-template-columns:1fr 1fr"><label>Desde<input id="hrepDesde" type="date" style="'+st+'" value="'+l+'"></label><label>Hasta<input id="hrepHasta" type="date" style="'+st+'" value="'+hrepIso(dom)+'"></label></div>'+
+    '<label>Equipo<select id="hrepJefe" style="'+st+'"><option value="">Todos los equipos</option>'+Object.keys(jefes).sort(function(a,b){return jefes[a].localeCompare(jefes[b]);}).map(function(k){return '<option value="'+sgE(k)+'">'+sgE(jefes[k])+'</option>';}).join('')+'</select></label>'+
+    '<label style="display:flex;gap:8px;align-items:center"><input id="hrepSoloCron" type="checkbox"> Solo personas con cronograma de turnos esa semana</label>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button onclick="hrepDescargar(\'pdf\')" style="flex:1;padding:11px;border-radius:9px;border:none;background:#0A3D47;color:#fff;font-family:inherit;font-weight:800;cursor:pointer">Descargar PDF</button>'+
+    '<button onclick="hrepDescargar(\'xlsx\')" style="flex:1;padding:11px;border-radius:9px;border:none;background:#065F46;color:#fff;font-family:inherit;font-weight:800;cursor:pointer">Descargar Excel</button></div>'+
+    '<div id="hrepMsg" style="font-size:12px;color:#64748B"></div></div></div>';
+  document.body.appendChild(m);
+  if(!_hrep)hrepCargar().then(function(D){_hrep=D;var s=document.getElementById('hrepJefe');if(s&&s.options.length<=1){var j={};D.emps.forEach(function(e){if(e.jefeEmail)j[e.jefeEmail]=e.jefe;});Object.keys(j).sort(function(a,b){return j[a].localeCompare(j[b]);}).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=j[k];s.appendChild(o);});}}).catch(function(e){var x=document.getElementById('hrepMsg');if(x)x.textContent=e.message;});
+}
+function hrepPerCambio(){var v=document.getElementById('hrepPer').value,f=document.getElementById('hrepFechas');f.style.display=v==='custom'?'grid':'none';}
+function hrepRangoSel(){
+  var v=document.getElementById('hrepPer').value,h=new Date(),l=new Date(lunesISO(hrepIso(h))+'T12:00:00'),add=function(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x;};
+  if(v==='custom')return {desde:document.getElementById('hrepDesde').value,hasta:document.getElementById('hrepHasta').value,etq:'personalizado'};
+  if(v==='sig')return {desde:hrepIso(add(l,7)),hasta:hrepIso(add(l,13)),etq:'semana siguiente'};
+  if(v==='ant')return {desde:hrepIso(add(l,-7)),hasta:hrepIso(add(l,-1)),etq:'semana pasada'};
+  if(v==='mes')return {desde:hrepIso(new Date(h.getFullYear(),h.getMonth(),1)),hasta:hrepIso(new Date(h.getFullYear(),h.getMonth()+1,0)),etq:A3_MESES[h.getMonth()]};
+  return {desde:hrepIso(l),hasta:hrepIso(add(l,6)),etq:'esta semana'};
+}
+async function hrepDescargar(fmt){
+  var msg=document.getElementById('hrepMsg'),r=hrepRangoSel();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(r.desde)||!/^\d{4}-\d{2}-\d{2}$/.test(r.hasta)||r.hasta<r.desde){msg.textContent='Revisa las fechas.';return;}
+  if(hrepSemanas(r.desde,r.hasta).length>16){msg.textContent='Elige un rango de hasta 16 semanas.';return;}
+  msg.textContent='Armando el reporte...';
+  try{if(!_hrep)_hrep=await hrepCargar();}catch(e){msg.textContent=e.message;return;}
+  var jefe=document.getElementById('hrepJefe').value,jefeN=jefe?(document.getElementById('hrepJefe').selectedOptions[0].textContent):'Todos los equipos';
+  var S=hrepArmar(_hrep,r.desde,r.hasta,jefe,document.getElementById('hrepSoloCron').checked);
+  if(!S.some(function(s){return s.filas.length;})){msg.textContent='No hay personas para ese filtro.';return;}
+  try{if(fmt==='pdf')await hrepPdf(S,r,jefeN);else await hrepXlsx(S,r,jefeN);msg.textContent='Listo.';}catch(e){console.error(e);msg.textContent='No se pudo generar el archivo.';}
+}
+var HREP_DIAS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'],HREP_MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function hrepHx(h){h=String(h||'#FFFFFF').replace('#','');if(h.length===3)h=h.split('').map(function(c){return c+c;}).join('');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+// Que significa cada codigo: horario de cada dia y horas que cuenta (se arma con los mismos calculos del cronograma)
+var HREP_HOR={'T Dia':['07:00','17:00'],'T Noche':['19:00','05:00'],'J Ordinaria':[['07:00','16:00'],['07:00','16:00'],['07:00','16:00'],['07:00','16:00'],['07:00','13:00'],['08:00','12:00'],null]};
+var HREP_DC=['L','M','Mi','J','V','S','D'];
+function hrepNum(n){return String(Math.round(n*100)/100).replace('.',',');}
+function hrepLeyenda(S,D){
+  var usados={},ctrs={},semana=false,habitual=false;
+  S.forEach(function(s){s.filas.forEach(function(f){f.cel.forEach(function(c){if(!c)return;if(c.fuente==='Cronograma')usados[c.cod]=1;else if(/^Contrato /.test(c.fuente))ctrs[c.fuente.slice(9)]=1;else if(c.fuente==='Horario de la semana')semana=true;else if(c.fuente==='Horario habitual')habitual=true;});});});
+  var L=[];
+  Object.keys(D.cat).forEach(function(k){
+    var c=D.cat[k],h=HREP_HOR[k],lin=[];
+    if(!h){lin.push('No es jornada de trabajo: 0 h programadas.');}
+    else if(typeof h[0]==='string'){var hh=horasTurnoCliente(k,0),b=hrepMin(h[1])-hrepMin(h[0]);if(b<0)b+=1440;
+      lin.push('Todos los días '+h[0]+' a '+h[1]+(k==='T Noche'?' (termina al día siguiente)':''));lin.push(hrepNum(b/60)+' h menos 1 h de almuerzo = '+hrepNum(hh)+' h');lin.push('Si se marca sin almuerzo: '+hrepNum(b/60)+' h');}
+    else{var g={};h.forEach(function(x,i){var key=x?x.join(' a '):'descanso';(g[key]=g[key]||[]).push(i);});
+      Object.keys(g).forEach(function(key){var ds=g[key].map(function(i){return HREP_DC[i];}).join(', ');lin.push(ds+': '+(key==='descanso'?'descanso':key+' = '+hrepNum(horasTurnoCliente(k,g[key][0]))+' h'));});
+      lin.push('Almuerzo de 1 h en jornadas de más de 6 h');}
+    L.push({titulo:c.label||k,bg:c.color,fg:c.texto||'#1B2A32',lineas:lin,usado:!!usados[k]});
+  });
+  Object.keys(ctrs).sort().forEach(function(n){var c=D.contratos[n];if(!c)return;var g={},lin=[];
+    c.dias.forEach(function(x,i){var key=(x.e&&x.s)?x.e+' a '+x.s:'descanso';(g[key]=g[key]||[]).push(i);});
+    var tot=0;Object.keys(g).forEach(function(key){var hh=0;if(key!=='descanso'){var p=key.split(' a '),b=hrepMin(p[1])-hrepMin(p[0]);if(b<0)b+=1440;hh=(b-(c.almuerzo||0))/60;tot+=hh*g[key].length;}
+      lin.push(g[key].map(function(i){return HREP_DC[i];}).join(', ')+': '+(key==='descanso'?'descanso':key+' = '+hrepNum(hh)+' h'));});
+    lin.push('Almuerzo '+(c.almuerzo||0)+' min · '+hrepNum(tot)+' h a la semana');
+    L.push({titulo:'Contrato '+n,bg:'#E0F2F1',fg:'#0F2E33',lineas:lin,usado:true});});
+  if(semana)L.push({titulo:'Horario de la semana',bg:'#FEF3C7',fg:'#0F2E33',lineas:['Horario que subió el director solo para esas fechas.','Cuenta la jornada menos 1 h de almuerzo si pasa de 6 h.'],usado:true});
+  if(habitual)L.push({titulo:'Horario habitual',bg:'#E0F2F1',fg:'#0F2E33',lineas:['Horario fijo de la persona sin contrato asignado.'],usado:true});
+  L.push({titulo:'Meta semanal',bg:'#FFFFFF',fg:'#0A3D47',lineas:[META_SEMANAL+' h por persona con cronograma de turnos. Verde si cumple, rojo con la diferencia si no.'],usado:true});
+  return L;
+}
+// Celdas: se guarda tambien el codigo base para la leyenda
+(function(){var o=hrepCelda;hrepCelda=function(email,iso,dow,D){var c=o(email,iso,dow,D);if(c&&c.fuente==='Cronograma'){var t=D.turnos[email+'|'+lunesISO(iso)];if(t){var pt=partirTurnoCli(t.dias[dow]);c.cod=normTurnoCliente(pt.codigo)||pt.codigo;}}return c;};})();
+
+async function hrepPdf(S,r,jefeN){
+  var J=await a3CargarPdf(),doc=new J({unit:'mm',format:'legal',orientation:'landscape'}),W=355.6,H=215.9,M=10,logo=(document.getElementById('amg-logo-b64')||{}).src||'';
+  var legW=74,gridW=W-2*M-legW-5,nameW=54,hrsW=19,dayW=(gridW-nameW-hrsW)/7,rowH=11.5,headH=11,LEY=hrepLeyenda(S,_hrep);
+  var leyenda=function(){var x=W-M-legW,y=22;doc.setFillColor(10,61,71);doc.roundedRect(x,y,legW,8,1.5,1.5,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.text('Qué significa cada código',x+3,y+5.4);y+=11;
+    LEY.forEach(function(e){doc.setFontSize(6.6);doc.setFont('helvetica','normal');var ls=[];e.lineas.forEach(function(l){ls=ls.concat(doc.splitTextToSize(l,legW-6));});var h=7+ls.length*3.1;
+      if(y+h>H-12)return;var bg=hrepHx(e.bg),fg=hrepHx(e.fg);doc.setDrawColor(203,213,225);doc.setLineWidth(.2);doc.setFillColor(255,255,255);doc.roundedRect(x,y,legW,h,1.2,1.2,'FD');
+      doc.setFillColor(bg[0],bg[1],bg[2]);doc.roundedRect(x+1.5,y+1.4,legW-3,4.6,1,1,'F');doc.setTextColor(fg[0],fg[1],fg[2]);doc.setFont('helvetica','bold');doc.setFontSize(7.4);doc.text(e.titulo+(e.usado?'':'  (no usado en el periodo)'),x+3,y+4.6);
+      doc.setTextColor(51,65,85);doc.setFont('helvetica','normal');doc.setFontSize(6.6);doc.text(ls,x+3,y+9.3);y+=h+2;});};
+  var cab=function(s,cont){doc.setFillColor(10,61,71);doc.rect(0,0,W,18,'F');
+    if(logo){try{doc.setFillColor(255,255,255);doc.roundedRect(M,2.5,26,13,1.5,1.5,'F');doc.addImage(logo,'PNG',M+1,3.2,24,11.6);}catch(e){}}
+    doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('Horarios y cronograma de turnos'+(cont?' (continuación)':''),M+31,9);
+    var d0=new Date(s.lun+'T12:00:00'),d6=new Date(d0);d6.setDate(d6.getDate()+6);
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Semana del '+d0.getDate()+' de '+HREP_MES[d0.getMonth()]+' al '+d6.getDate()+' de '+HREP_MES[d6.getMonth()]+' '+d6.getFullYear()+'   ·   '+jefeN,M+31,14.3);
+    leyenda();
+    var y=28;doc.setFillColor(10,61,71);doc.rect(M,y-6,gridW,headH,'F');doc.setFontSize(8.5);doc.setFont('helvetica','bold');doc.setTextColor(255,255,255);doc.text('COLABORADOR',M+2,y+1);
+    s.dias.forEach(function(x,i){var cx=M+nameW+i*dayW+dayW/2;if(x.fest)doc.setTextColor(254,215,170);else doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.text(HREP_DIAS[i].toUpperCase(),cx,y-1,{align:'center'});doc.setFont('helvetica','normal');doc.setFontSize(7.3);doc.text(x.dd+' '+HREP_MES[x.mm]+(x.fest?' · festivo':''),cx,y+3.2,{align:'center'});});
+    doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.text('HORAS',M+nameW+7*dayW+hrsW/2,y+1,{align:'center'});return y+headH-5;};
+  var primera=true;
+  S.forEach(function(s){
+    if(!s.filas.length)return;
+    if(!primera)doc.addPage();primera=false;var y=cab(s,false),jefeAnt='';
+    s.filas.forEach(function(f){
+      var grupo=f.e.jefe!==jefeAnt;
+      if(y+rowH+(grupo?6:0)>H-24){doc.addPage();y=cab(s,true);grupo=true;}
+      if(grupo){jefeAnt=f.e.jefe;doc.setFillColor(236,244,245);doc.rect(M,y,gridW,5.5,'F');doc.setTextColor(10,61,71);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text(f.e.jefeEmail?'Equipo de '+f.e.jefe:'Sin jefe asignado',M+2,y+3.9);y+=6;}
+      doc.setDrawColor(226,232,240);doc.setLineWidth(.2);doc.line(M,y+rowH,M+gridW,y+rowH);
+      doc.setTextColor(15,23,42);doc.setFont('helvetica','bold');doc.setFontSize(7.8);doc.text(doc.splitTextToSize(f.e.nombre,nameW-3)[0],M+2,y+4.6);
+      doc.setFont('helvetica','normal');doc.setFontSize(6.3);doc.setTextColor(100,116,139);doc.text(doc.splitTextToSize(f.por?('Subido por '+f.por+(f.act?' · '+String(f.act).slice(0,10):'')):(f.e.area||''),nameW-3)[0],M+2,y+8.6);
+      f.cel.forEach(function(c,i){var x=M+nameW+i*dayW+.8,w=dayW-1.6;
+        if(!c){doc.setFillColor(248,250,252);doc.roundedRect(x,y+1,w,rowH-2,1.2,1.2,'F');return;}
+        var bg=hrepHx(c.bg),fg=hrepHx(c.fg);doc.setFillColor(bg[0],bg[1],bg[2]);doc.setDrawColor(203,213,225);doc.roundedRect(x,y+1,w,rowH-2,1.2,1.2,c.bg==='#FFFFFF'?'FD':'F');
+        doc.setTextColor(fg[0],fg[1],fg[2]);doc.setFont('helvetica','bold');doc.setFontSize(7.6);doc.text(doc.splitTextToSize(c.txt,w-2)[0],x+w/2,y+5,{align:'center'});
+        var sub=[c.sub,c.h?hrepNum(c.h)+' h':''].filter(Boolean).join(' · ');
+        if(sub){doc.setFont('helvetica','normal');doc.setFontSize(5.9);doc.text(doc.splitTextToSize(sub,w-1.5)[0],x+w/2,y+8.6,{align:'center'});}});
+      var hx=M+nameW+7*dayW+1,meta=f.enCron?META_SEMANAL:0,dif=meta?Math.round((f.tot-meta)*100)/100:null,okM=meta&&Math.abs(dif)<.01;
+      if(meta)doc.setFillColor(okM?236:254,okM?253:243,okM?245:199);else doc.setFillColor(248,250,252);doc.roundedRect(hx,y+1,hrsW-2,rowH-2,1.2,1.2,'F');
+      if(meta&&!okM)doc.setTextColor(185,28,28);else if(okM)doc.setTextColor(4,120,87);else doc.setTextColor(15,23,42);
+      doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text(hrepNum(f.tot)+'h',hx+(hrsW-2)/2,y+5.2,{align:'center'});
+      doc.setFont('helvetica','normal');doc.setFontSize(6);doc.text(meta?(okM?'meta '+meta+'h':(dif>0?'+':'')+hrepNum(dif)+'h vs '+meta):'programadas',hx+(hrsW-2)/2,y+8.6,{align:'center'});
+      y+=rowH;});
+    var tot=s.filas.reduce(function(a,f){return a+f.tot;},0),enC=s.filas.filter(function(f){return f.enCron;}).length,comp=s.filas.filter(function(f){return f.enCron&&Math.abs(f.tot-META_SEMANAL)<.01;}).length;
+    if(y+8>H-10){doc.addPage();y=cab(s,true);}
+    doc.setFillColor(10,61,71);doc.roundedRect(M,y+2,gridW,7,1.2,1.2,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(8.3);
+    doc.text('Total del equipo: '+s.filas.length+' personas · '+hrepNum(Math.round(tot*10)/10)+' h programadas'+(enC?' · '+comp+' de '+enC+' con cronograma cumplen las '+META_SEMANAL+' h':''),M+3,y+6.8);
+  });
+  var np=doc.getNumberOfPages();for(var i=1;i<=np;i++){doc.setPage(i);doc.setTextColor(100,116,139);doc.setFont('helvetica','normal');doc.setFontSize(7);doc.text('Generado por '+(currentUser&&currentUser.nombre||'')+' el '+new Date().toLocaleDateString('es-CO')+'   ·   Uso interno',M,H-5);doc.text('Página '+i+' de '+np,W-M,H-5,{align:'right'});}
+  doc.setProperties({title:'Horarios y cronograma '+r.desde+' a '+r.hasta,author:'Hector Solorzano',creator:'Panel AMG de Colombia'});
+  doc.save('Horarios_cronograma_'+r.desde+'_'+r.hasta+'.pdf');
+}
+function hrepCargarExcelJS(){return new Promise(function(res,rej){if(window.ExcelJS)return res(window.ExcelJS);var urls=['https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js','https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'],i=0;
+  var t=function(){if(i>=urls.length)return rej(new Error('No se pudo cargar el generador de Excel.'));var s=document.createElement('script');s.src=urls[i++];s.onload=function(){window.ExcelJS?res(window.ExcelJS):t();};s.onerror=t;document.head.appendChild(s);};t();});}
+async function hrepXlsx(S,r,jefeN){
+  var X=await hrepCargarExcelJS(),wb=new X.Workbook(),LEY=hrepLeyenda(S,_hrep),logo=(document.getElementById('amg-logo-b64')||{}).src||'';
+  wb.creator='Hector Solorzano';wb.lastModifiedBy='Hector Solorzano';wb.created=new Date();wb.title='Horarios y cronograma';
+  var argb=function(h){return 'FF'+String(h||'#FFFFFF').replace('#','').toUpperCase();},fill=function(h){return {type:'pattern',pattern:'solid',fgColor:{argb:argb(h)}};};
+  var blanco={style:'medium',color:{argb:'FFFFFFFF'}},bordeB={top:blanco,left:blanco,bottom:blanco,right:blanco};
+  var logoId=null;if(logo){try{logoId=wb.addImage({base64:logo,extension:'png'});}catch(e){}}
+  var usadas={};
+  S.forEach(function(s){
+    if(!s.filas.length)return;
+    var d0=new Date(s.lun+'T12:00:00'),d6=new Date(d0);d6.setDate(d6.getDate()+6),nm=('Sem '+d0.getDate()+' '+HREP_MES[d0.getMonth()]);if(usadas[nm])nm+=' '+d0.getFullYear();usadas[nm]=1;
+    var ws=wb.addWorksheet(nm.slice(0,31),{views:[{showGridLines:false}],pageSetup:{paperSize:5,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:1,margins:{left:.3,right:.3,top:.4,bottom:.4,header:.2,footer:.2}}});
+    ws.columns=[{width:34},{width:17},{width:17},{width:17},{width:17},{width:17},{width:17},{width:17},{width:12},{width:2},{width:44}];
+    ws.mergeCells('A1:A2');ws.mergeCells('B1:K1');ws.mergeCells('B2:K2');ws.getCell('A1').fill=fill('#0A3D47');
+    var t1=ws.getCell('B1');t1.value='Horarios y cronograma de turnos';t1.font={name:'Arial',bold:true,size:15,color:{argb:'FFFFFFFF'}};t1.fill=fill('#0A3D47');t1.alignment={vertical:'bottom'};ws.getRow(1).height=30;
+    var t2=ws.getCell('B2');t2.value='Semana del '+d0.getDate()+' de '+HREP_MES[d0.getMonth()]+' al '+d6.getDate()+' de '+HREP_MES[d6.getMonth()]+' '+d6.getFullYear()+'   ·   '+jefeN;t2.font={name:'Arial',size:10,color:{argb:'FFFFFFFF'}};t2.fill=fill('#0A3D47');t2.alignment={vertical:'top'};ws.getRow(2).height=22;
+    if(logoId!==null)ws.addImage(logoId,{tl:{col:0.15,row:0.2},ext:{width:88,height:46}});
+    var hr=ws.getRow(4);hr.height=30;var hv=['COLABORADOR'].concat(s.dias.map(function(x,i){return HREP_DIAS[i].toUpperCase()+'\n'+x.dd+' '+HREP_MES[x.mm]+(x.fest?' · festivo':'');})).concat(['HORAS']);
+    hv.forEach(function(v,i){var c=hr.getCell(i+1);c.value=v;c.fill=fill('#0A3D47');c.font={name:'Arial',bold:true,size:9,color:{argb:(i>=1&&i<=7&&s.dias[i-1].fest)?'FFFED7AA':'FFFFFFFF'}};c.alignment={horizontal:i?'center':'left',vertical:'middle',wrapText:true,indent:i?0:1};c.border=bordeB;});
+    var rn=5,jefeAnt='';
+    s.filas.forEach(function(f){
+      if(f.e.jefe!==jefeAnt){jefeAnt=f.e.jefe;ws.mergeCells('A'+rn+':I'+rn);var g=ws.getCell('A'+rn);g.value=f.e.jefeEmail?'Equipo de '+f.e.jefe:'Sin jefe asignado';g.font={name:'Arial',bold:true,size:9,color:{argb:'FF0A3D47'}};g.fill=fill('#ECF4F5');g.alignment={indent:1,vertical:'middle'};ws.getRow(rn).height=18;rn++;}
+      var row=ws.getRow(rn);row.height=34;
+      var nc=row.getCell(1);nc.value={richText:[{text:f.e.nombre+'\n',font:{name:'Arial',bold:true,size:9,color:{argb:'FF0F172A'}}},{text:f.por?('Subido por '+f.por+(f.act?' · '+String(f.act).slice(0,10):'')):(f.e.area||''),font:{name:'Arial',size:7,color:{argb:'FF64748B'}}}]};nc.alignment={vertical:'middle',wrapText:true,indent:1};
+      nc.border={bottom:{style:'thin',color:{argb:'FFE2E8F0'}}};
+      f.cel.forEach(function(c,i){var x=row.getCell(i+2);x.border=bordeB;x.alignment={horizontal:'center',vertical:'middle',wrapText:true};
+        if(!c){x.fill=fill('#F8FAFC');return;}
+        var sub=[c.sub,c.h?hrepNum(c.h)+' h':''].filter(Boolean).join(' · ');
+        x.value={richText:[{text:c.txt+(sub?'\n':''),font:{name:'Arial',bold:true,size:9,color:{argb:argb(c.fg)}}}].concat(sub?[{text:sub,font:{name:'Arial',size:7,color:{argb:argb(c.fg)}}}]:[])};x.fill=fill(c.bg);});
+      var meta=f.enCron?META_SEMANAL:0,dif=meta?Math.round((f.tot-meta)*100)/100:null,okM=meta&&Math.abs(dif)<.01,colr=meta?(okM?'FF047857':'FFB91C1C'):'FF0F172A';
+      var hc=row.getCell(9);hc.value={richText:[{text:hrepNum(f.tot)+'h\n',font:{name:'Arial',bold:true,size:11,color:{argb:colr}}},{text:meta?(okM?'meta '+meta+'h':(dif>0?'+':'')+hrepNum(dif)+'h vs '+meta):'programadas',font:{name:'Arial',size:7,color:{argb:colr}}}]};
+      hc.fill=fill(meta?(okM?'#ECFDF5':'#FEF3C7'):'#F8FAFC');hc.alignment={horizontal:'center',vertical:'middle',wrapText:true};hc.border=bordeB;rn++;});
+    var tot=s.filas.reduce(function(a,f){return a+f.tot;},0),enC=s.filas.filter(function(f){return f.enCron;}).length,comp=s.filas.filter(function(f){return f.enCron&&Math.abs(f.tot-META_SEMANAL)<.01;}).length;
+    ws.mergeCells('A'+rn+':I'+rn);var tc=ws.getCell('A'+rn);tc.value='Total del equipo: '+s.filas.length+' personas · '+hrepNum(Math.round(tot*10)/10)+' h programadas'+(enC?' · '+comp+' de '+enC+' con cronograma cumplen las '+META_SEMANAL+' h':'');
+    tc.font={name:'Arial',bold:true,size:10,color:{argb:'FFFFFFFF'}};tc.fill=fill('#0A3D47');tc.alignment={indent:1,vertical:'middle'};ws.getRow(rn).height=22;
+    // Leyenda al lado de la grilla: cada bloque combina las filas que necesita, sin cambiar el alto de las filas de la grilla
+    var alto=function(n){var h=ws.getRow(n).height;if(!h){h=n>rn?30:30;ws.getRow(n).height=h;}return h;};
+    var lr=4,lh=ws.getCell('K'+lr);lh.value='Qué significa cada código';lh.font={name:'Arial',bold:true,size:10,color:{argb:'FFFFFFFF'}};lh.fill=fill('#0A3D47');lh.alignment={indent:1,vertical:'middle'};lr++;
+    LEY.forEach(function(e){var need=18+e.lineas.length*11.5,ini=lr,acc=0;while(acc<need){acc+=alto(lr);lr++;}
+      if(lr-1>ini)ws.mergeCells('K'+ini+':K'+(lr-1));
+      var c=ws.getCell('K'+ini);c.value={richText:[{text:e.titulo+(e.usado?'':'  (no usado en el periodo)')+'\n',font:{name:'Arial',bold:true,size:9,color:{argb:argb(e.fg)}}},{text:e.lineas.join('\n'),font:{name:'Arial',size:8,color:{argb:(e.fg&&e.fg.toUpperCase()==='#FFFFFF')?'FFFFFFFF':'FF334155'}}}]};
+      c.fill=fill(e.bg);c.alignment={wrapText:true,vertical:'top',indent:1};c.border={bottom:blanco,top:blanco};});
+    ws.headerFooter.oddFooter='&LGenerado por '+(currentUser&&currentUser.nombre||'')+' · Uso interno&RPágina &P de &N';
+    ws.pageSetup.printArea='A1:K'+Math.max(rn,lr);
+  });
+  var buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download='Horarios_cronograma_'+r.desde+'_'+r.hasta+'.xlsx';document.body.appendChild(a);a.click();setTimeout(function(){a.remove();},800);
+}
+// Botones: en la barra del panel y dentro del cronograma y de horarios
+(function(){
+  var poner=function(){if(!hrepPuede())return;var t=document.getElementById('sgTabs');if(t&&!document.getElementById('hrepBtn')){var b=document.createElement('button');b.id='hrepBtn';b.textContent='Reporte de horarios';b.onclick=abrirReporteHorarios;t.appendChild(b);}};
+  var ie=window.initExtras;if(typeof ie==='function')window.initExtras=function(){var r=ie.apply(this,arguments);try{poner();}catch(e){}return r;};
+  setInterval(function(){try{if(currentUser)poner();}catch(e){}},3000);
+  ['abrirCronograma','abrirHorarios'].forEach(function(fn){var o=window[fn];if(typeof o!=='function')return;window[fn]=async function(){var r=await o.apply(this,arguments);try{if(hrepPuede()){var id=fn==='abrirCronograma'?'cronModal':'horModal',m=document.getElementById(id);if(m&&!m.querySelector('.hrepIn')){var hd=m.querySelector('div > div');var cont=hd&&(hd.querySelector('div')||hd);if(cont){var b=document.createElement('button');b.className='hrepIn';b.textContent='Descargar reporte';b.style.cssText='padding:7px 13px;border-radius:8px;border:none;background:#F59E0B;color:#1B2A32;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer';b.onclick=abrirReporteHorarios;cont.insertBefore(b,cont.firstChild);}}}}catch(e){}return r;};});
+  // El asistente tambien lo abre
+  var prev=window.asisResponder;
+  window.asisResponder=async function(t){var q=asisNorm(t);
+    if(/(cronograma|horarios programados|turnos programados|horario de la semana|programacion)/.test(q)&&/(reporte|informe|descarg|pdf|excel|exporta)/.test(q)){asisEscribiendo(false);
+      if(!hrepPuede()){asisBot('El reporte de horarios y cronograma esta disponible para Gestion Humana y el supervisor.');return;}
+      asisBot('Te abro el reporte de horarios y cronograma. Elige la semana o un rango personalizado y el equipo, y descargalo en PDF o Excel.',[['Abrir reporte','abrirReporteHorarios()']]);abrirReporteHorarios();return;}
+    return prev.apply(this,arguments);};
+})();
 </script>
 </body>
 </html>
