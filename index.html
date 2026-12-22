@@ -1363,7 +1363,7 @@ function fetchConTiempo(url, ms){
 var BUILD_VERSION='2026.09.16';
 
 
-var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyY5tod4auMdoyOpj0Ozc4w4A7pbh9uB_yN9HQSBMZu97zleQVojMaUK1aa3z3cxWgu/exec';
+var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzEBbphKaW_B68ow0qpP79khxnjo6OualKMn6-WyxKcsEXGyBtgEAPraRiiWSfhQOY/exec';
 var currentUser=null,allPending=[],allHistory=[],charts={},calEvents=[];
 var calYear=new Date().getFullYear(),calMonth=new Date().getMonth();
 
@@ -9612,7 +9612,7 @@ async function eqCargar(){
 function eqCorto(n){var p=String(n||'').split(' ').filter(String);return p.length>2?p[0]+' '+p[2]:p.join(' ');}
 function eqTitulo(t){return String(t||'').toLowerCase().replace(/\b\w/g,function(c){return c.toUpperCase();});}
 function eqModelo(det){var p=String(det||'').split(' · ');return p.length>2?p[1]+' · '+p[0]+' · '+p[2]:(det||'Sin detalle');}
-function eqAtencion(p){return p.alertasEquipo>0||p.fueraZona>0||!!p.sugerencia;}
+function eqAtencion(p){return p.alertasEquipo>0||p.fueraZona>0||!!p.sugerencia||(p.idsCel14>=3&&!(p.cel&&p.cel.llave));}
 function eqPintar(){
   var el=document.getElementById('eqBody'),d=_eq.datos;if(!el||!d)return;
   var pers=d.personas||[],q=(_eq.q||'').toLowerCase().trim();
@@ -9668,6 +9668,8 @@ function eqTarjeta(p){
   var reg='<div class="eqreg"><div><small>Celular principal registrado</small><b>'+(prin?xEsc(eqModelo(prin.detalle)):(p.cel.id||p.cel.fp?'Registrado, sin marcas en el periodo':'Ninguno aun: se registra con su primera marca'))+'</b><small>'+xEsc(p.cel.id||'')+(p.cel.fp?' · huella '+xEsc(p.cel.fp):'')+(p.cel.fecha?' · desde '+xEsc(p.cel.fecha):'')+(p.cel.llave?' · llave del equipo activa':'')+'</small></div>'+
     (p.pc.id||p.pc.fp?'<div><small>Computador principal</small><b>'+xEsc(p.pc.id||p.pc.fp)+'</b><small>'+(p.pc.fecha?'desde '+xEsc(p.pc.fecha):'')+(p.pc.llave?' · llave activa':'')+'</small></div>':'')+
     '<div class="eqacc"><button class="pvchip" onclick="abrirPersona(\''+xEsc(p.correo)+'\')">Ficha</button></div></div>';
+  if(p.idsCel14>=3&&!(p.cel&&p.cel.llave))reg+='<div class="pvempty" style="background:#FEF3C7;color:#92400E;border-radius:8px;padding:8px 10px;margin:8px 0"><b>Su navegador borra los datos de la app:</b> '+p.idsCel14+' identificadores distintos en 14 dias (pestana de incognito o app de limpieza). Por eso el sistema no reconoce su celular. La solucion definitiva es que active la huella del celular: la app se la ofrece en su siguiente registro sin alerta, y desde ahi no le vuelve a pedir foto aunque se borren los datos o cambie la huella.</div>';
+  else if(p.cel&&p.cel.llave)reg+='<div class="pvempty" style="background:#ECFDF5;color:#065F46;border-radius:8px;padding:6px 10px;margin:8px 0">Huella del celular activa: se reconoce aunque el navegador borre los datos o cambie la huella.</div>';
   return '<div class="eqcard abierta">'+cab+'<div class="eqdet">'+reg+
     '<div class="eqsec">Equipos con los que marco</div><div class="eqtw"><table class="eqt"><thead><tr><th>Equipo</th><th class="c">Marcas</th><th class="c">Alertas</th><th>Ultima vez</th><th>Estado</th><th></th></tr></thead><tbody>'+eqH+'</tbody></table></div>'+
     '<div class="eqsec">Lugares desde donde marco</div><div class="eqtw"><table class="eqt"><thead><tr><th>Lugar</th><th class="c">Marcas</th><th>Ultima vez</th><th></th></tr></thead><tbody>'+lgH+'</tbody></table></div>'+
