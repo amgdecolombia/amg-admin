@@ -1432,7 +1432,7 @@ function fetchConTiempo(url, ms){
 var BUILD_VERSION='2026.09.16';
 
 
-var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzDAstMeBdz6cs5pZ9MbbAv8wXMopZUCwtg7boBOdtX-2j0nNYIeLw-uB-CF14bXW72/exec';
+var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxBqQx5DfBGtKS0AEQCWB27UszxROvWQqSAPyl6DDRMl9AiYvnGm5pAK-yP1f78Zxit/exec';
 var currentUser=null,allPending=[],allHistory=[],charts={},calEvents=[];
 var calYear=new Date().getFullYear(),calMonth=new Date().getMonth();
 
@@ -1970,11 +1970,15 @@ function buildHistCard(row){
 var _rev=null;
 function revAbrir(ri,tab){
   var r=allHistory.filter(function(x){return String(x._rowIndex)===String(ri)&&(x._tab||'')===tab;})[0];if(!r)return;
-  _rev={ri:ri,tab:tab};
   var per=r['Fecha Inicio']?(r['Fecha Inicio']+(r['Fecha Fin']?' al '+r['Fecha Fin']:'')+(r['Dias Habiles']?' · '+r['Dias Habiles']+(String(r['Dias Habiles'])==='1'?' dia habil':' dias habiles'):'')):(r['Fecha Extra']||r['Fecha Festivo']||r['Fecha Compensatorio']||r['Fecha Marcaje']||'');
+  revAbrirDatos({ri:ri,tab:tab,nombre:r['Nombre']||'',per:per});
+}
+function revAbrirDatos(o){
+  var ri=o.ri,tab=o.tab,per=String(o.per||'').slice(0,140),r={'Nombre':o.nombre||''};
+  _rev={ri:ri,tab:tab,desdeFicha:!!o.desdeFicha};
   var m=document.getElementById('revModal');if(m)m.remove();
   m=document.createElement('div');m.id='revModal';
-  m.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  m.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9800;display:flex;align-items:center;justify-content:center;padding:16px';
   m.innerHTML='<div style="background:#fff;border-radius:16px;max-width:460px;width:100%;padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.25);font-family:inherit">'+
     '<div style="font-size:17px;font-weight:800;color:#4C1D95;margin-bottom:6px">Reversar aprobación</div>'+
     '<div style="font-size:13px;color:#334155;line-height:1.5;margin-bottom:12px">La solicitud de <b>'+xEsc(r['Nombre']||'')+'</b> ('+xEsc(tab)+(per?', '+xEsc(per):'')+') queda <b>sin efecto</b>. Se guarda quién la reversó, cuándo y el motivo. Esta acción no se puede deshacer; si se necesita, la persona hace una nueva solicitud.</div>'+
@@ -1992,7 +1996,7 @@ async function revConfirmar(){
   btn.disabled=true;btn.textContent='Reversando...';
   try{
     var d=await pedirDatos(SCRIPT_URL+'?action=reversarAprobacion&email='+encodeURIComponent(currentUser.email)+'&rowIndex='+encodeURIComponent(_rev.ri)+'&sheetName='+encodeURIComponent(_rev.tab)+'&motivo='+encodeURIComponent(mot)+'&avisar='+(document.getElementById('revAvisar').checked?'1':'0')+'&t='+Date.now());
-    if(d.status==='ok'){document.getElementById('revModal').remove();_rev=null;try{showToast(d.msg||'Solicitud reversada');}catch(e){}loadHistory();loadPending();lastPollCount=-1;}
+    if(d.status==='ok'){var vf=_rev&&_rev.desdeFicha;document.getElementById('revModal').remove();_rev=null;if(vf&&_pv&&_pv.email)try{abrirPersona(_pv.email);}catch(e){}try{showToast(d.msg||'Solicitud reversada');}catch(e){}loadHistory();loadPending();lastPollCount=-1;}
     else{msg.textContent=d.msg||'No se pudo reversar.';btn.disabled=false;btn.textContent='Reversar';}
   }catch(e){msg.textContent='Ocurrio un inconveniente. Intenta de nuevo.';btn.disabled=false;btn.textContent='Reversar';}
 }
@@ -7411,6 +7415,30 @@ function abrirPersona(email){
     '<div id="pvBody"><div class="pvload">Cargando informacion...</div></div></div>';
   cargarPersona();
 }
+// ── Acciones sobre las solicitudes desde la ficha (solo Gestion Humana master y supervisor) ──
+function pvPuedeGestionar(){var r=((currentUser&&currentUser.role)||'').toLowerCase();return r==='master'||r==='supervisor';}
+function pvAccion(s,e){
+  if(!s.rowIndex)return '';
+  var ab='data-row="'+xEsc(String(s.rowIndex))+'" data-tab="'+xEsc(s.tipo)+'"';
+  var st='padding:4px 10px;border-radius:7px;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;';
+  if(e==='Pendiente')return '<button class="pvAcc" data-acc="revisar" '+ab+' style="'+st+'border:1.5px solid #0A3D47;background:#E0F4F4;color:#0A3D47">Revisar</button>';
+  if(e==='Aprobada'&&s.tipo!=='Correcciones de Marcaje')return '<button class="pvAcc" data-acc="reversar" data-nom="'+xEsc(_pv&&_pv.data&&_pv.data.ficha?_pv.data.ficha.nombre:'')+'" data-det="'+xEsc(s.detalle)+'" '+ab+' style="'+st+'border:1.5px solid #C4B5FD;background:#F5F3FF;color:#5B21B6">Reversar</button>';
+  return '<span style="font-size:11px;color:#94A3B8">Sin acción</span>';
+}
+async function pvIrSolicitud(tab,row){
+  cerrarPersona();try{_navActivo={grupo:'aprob',item:'[data-tab="pending"]'};construirNav();}catch(e){}
+  switchTab('pending');
+  var abrir=function(){var i=-1;(allPending||[]).forEach(function(r,k){if(String(r._rowIndex)===String(row)&&(r._tab||'')===tab)i=k;});
+    if(i<0)return false;_carp.sel=tab;_carp.abiertas={};_carp.abiertas[i]=true;renderCarpetas();
+    var c=document.getElementById('card-'+i);if(c){c.scrollIntoView({behavior:'smooth',block:'center'});c.style.boxShadow='0 0 0 3px #0A3D47';setTimeout(function(){c.style.boxShadow='';},2500);}return true;};
+  if(!abrir()){await loadPending();if(!abrir())try{showToast('Esa solicitud ya no está pendiente. Actualiza la ficha.');}catch(e){}}
+}
+document.addEventListener('click',function(ev){
+  var b=ev.target.closest&&ev.target.closest('.pvAcc');if(!b)return;
+  var tab=b.getAttribute('data-tab'),row=b.getAttribute('data-row');
+  if(b.getAttribute('data-acc')==='revisar'){pvIrSolicitud(tab,row);return;}
+  revAbrirDatos({ri:row,tab:tab,nombre:b.getAttribute('data-nom')||'',per:b.getAttribute('data-det')||'',desdeFicha:true});
+});
 function cerrarPersona(){var v=document.getElementById('personaView');if(v)v.style.display='none';document.body.style.overflow='';}
 function pvPreset(p){_pv.preset=p;abrirPersona(_pv.email);}
 function pvAgrupar(a){_pv.agrupar=a;document.querySelectorAll('.pvctl .pvchip').forEach(function(b){});if(_pv.data)renderPersona();var v=document.getElementById('personaView');if(v){v.querySelectorAll('.pvchip').forEach(function(b){var t=b.textContent;if(t==='Dia'||t==='Semana'||t==='Mes')b.classList.toggle('on',(t==='Dia'&&a==='dia')||(t==='Semana'&&a==='semana')||(t==='Mes'&&a==='mes'));});}}
@@ -7483,8 +7511,8 @@ function renderPersona(){
   });
   var fuera=ms.filter(function(m){return ['residencial','fuera','vigilado','aprox'].indexOf(m.clase)>=0;});
   var ajeno=ms.filter(function(m){return m.celular&&(m.celular.indexOf('de ')===0||m.celular.indexOf('compartido')===0);});
-  var estado=function(s){var t=(s.estadoGH+' '+s.estadoDir).toLowerCase();return t.indexOf('rechaz')>=0?'Rechazada':(t.indexOf('aprobado gh')>=0||(/aprobado/.test(t)&&!/pre/.test(t))?'Aprobada':'Pendiente');};
-  var solEst={Aprobada:0,Rechazada:0,Pendiente:0};sol.forEach(function(s){solEst[estado(s)]++;});
+  var estado=function(s){if(/^Reversad/i.test(s.obsGH||'')||/^Reversad/i.test(s.obsDir||''))return 'Reversada';var t=(s.estadoGH+' '+s.estadoDir).toLowerCase();return t.indexOf('rechaz')>=0?'Rechazada':(t.indexOf('aprobado gh')>=0||(/aprobado/.test(t)&&!/pre/.test(t))?'Aprobada':'Pendiente');};
+  var solEst={Aprobada:0,Rechazada:0,Pendiente:0,Reversada:0};sol.forEach(function(s){solEst[estado(s)]++;});
   // Agrupacion
   var gr={},orden=[];
   js.forEach(function(j){var g=claveGrupo(j.ymd);if(!gr[g.k]){gr[g.k]={l:g.l,h:0,d:{},t:0,a:0};orden.push(g.k);}gr[g.k].h+=j.horas||0;if(j.entrada)gr[g.k].d[j.ymd]=1;if(j.tarde!==null&&j.tarde>5)gr[g.k].t++;});
@@ -7520,8 +7548,8 @@ function renderPersona(){
       var lleg=j.tarde===null?'':(j.tarde>5?'<b style="color:#B45309">'+j.tarde+' min tarde</b>':(j.tarde<-5?Math.abs(j.tarde)+' min antes':'a tiempo'));
       return '<tr'+((!j.entrada||!j.salida)?' style="background:#FEF2F2"':'')+'><td><b>'+xEsc(j.dia)+' '+xEsc(j.fecha.slice(0,5))+'</b></td><td>'+(j.entrada||'<span class="m">sin entrada</span>')+'</td><td>'+(j.salida||'<span class="m">sin salida</span>')+'</td><td>'+(j.horas!==null?j.horas+' h':'')+'</td><td>'+(j.progE?j.progE+' a '+j.progS:(j.turno||''))+'</td><td>'+lleg+(j.antes>5?'<div style="color:#B45309;font-size:10px">salio '+j.antes+' min antes</div>':'')+'</td><td>'+lug(j.claseE,j.lugarE)+' '+mapa(j.mapaE)+'</td><td>'+(j.salida?lug(j.claseS,j.lugarS)+' '+mapa(j.mapaS):'')+'</td><td>'+celTxt(j.celE)+(j.celS&&j.celS!==j.celE?' / '+celTxt(j.celS):'')+'</td><td>'+xEsc((j.dispE||'').split(' · ')[0])+(j.offline?' <span class="pvtag">sin conexion</span>':'')+'</td></tr>';
     }).join('')+'</tbody></table></div></div>';
-  if(sol.length)h+='<div class="pvc"><div class="pvct">Solicitudes ('+sol.length+')</div><div class="pvtw"><table class="pvt"><thead><tr><th>Fecha</th><th>Tipo</th><th>Detalle</th><th>Aprobador</th><th>Estado</th></tr></thead><tbody>'+
-    sol.map(function(s){var e=estado(s);return '<tr><td>'+xEsc(s.fecha)+'</td><td><b>'+xEsc(s.tipo)+'</b></td><td style="font-size:11px;color:#475569">'+xEsc(s.detalle)+'</td><td>'+xEsc(s.aprobador)+'</td><td><b style="color:'+(e==='Aprobada'?'#065F46':(e==='Rechazada'?'#991B1B':'#B45309'))+'">'+e+'</b></td></tr>';}).join('')+'</tbody></table></div></div>';
+  if(sol.length)h+='<div class="pvc"><div class="pvct">Solicitudes ('+sol.length+')</div><div class="pvtw"><table class="pvt"><thead><tr><th>Fecha</th><th>Tipo</th><th>Detalle</th><th>Aprobador</th><th>Estado</th>'+(pvPuedeGestionar()?'<th>Acción</th>':'')+'</tr></thead><tbody>'+
+    sol.map(function(s){var e=estado(s);return '<tr><td>'+xEsc(s.fecha)+'</td><td><b>'+xEsc(s.tipo)+'</b></td><td style="font-size:11px;color:#475569">'+xEsc(s.detalle)+(e==='Reversada'?'<div style="color:#5B21B6;margin-top:2px">'+xEsc(/^Reversad/i.test(s.obsGH||'')?s.obsGH:s.obsDir)+'</div>':'')+'</td><td>'+xEsc(s.aprobador)+'</td><td><b style="color:'+(e==='Aprobada'?'#065F46':(e==='Rechazada'?'#991B1B':(e==='Reversada'?'#5B21B6':'#B45309')))+'">'+e+'</b></td>'+(pvPuedeGestionar()?'<td>'+pvAccion(s,e)+'</td>':'')+'</tr>';}).join('')+'</tbody></table></div></div>';
   var alertas=ms.filter(function(m){return fuera.indexOf(m)>=0||ajeno.indexOf(m)>=0;});
   if(alertas.length||(d.deOtros||[]).length){
     h+='<div class="pvc"><div class="pvct">Para revisar ('+(alertas.length+(d.deOtros||[]).length)+')</div><div class="pvtw"><table class="pvt"><thead><tr><th>Fecha y hora</th><th>Marcaje</th><th>Situacion</th><th>Ubicacion</th></tr></thead><tbody>'+
